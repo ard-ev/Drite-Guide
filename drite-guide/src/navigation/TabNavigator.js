@@ -11,6 +11,7 @@ import SavedStackNavigator from './SavedStackNavigator';
 import AccountStackNavigator from './AccountStackNavigator';
 import colors from '../theme/colors';
 import { useTranslation } from '../context/TranslationContext';
+import { useAuth } from '../context/AuthContext';
 import { getTabBarLayout } from './tabBarLayout';
 
 const Tab = createBottomTabNavigator();
@@ -24,6 +25,8 @@ const TAB_ROOT_SCREENS = {
 export default function TabNavigator() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { tripInvites } = useAuth();
+  const pendingInviteCount = tripInvites?.length || 0;
 
   return (
     <SafeAreaView edges={Platform.OS === 'android' ? ['left', 'right'] : []} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
@@ -72,6 +75,10 @@ export default function TabNavigator() {
           component={component}
           options={{
             tabBarLabel: t(`tabs.${name.toLowerCase()}`),
+            // Pending trip invitations show as a badge on the Saved tab,
+            // where trips live.
+            tabBarBadge: name === 'Saved' && pendingInviteCount > 0 ? pendingInviteCount : undefined,
+            tabBarBadgeStyle: { backgroundColor: colors.primary, color: '#FFFFFF' },
           }}
           listeners={({ navigation }) => ({
             tabPress: (event) => {

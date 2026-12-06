@@ -29,6 +29,9 @@ import { formatTimeForDisplay } from '../utils/timeFormat';
 import { getImageSource } from '../utils/placeMeta';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
+import ProfileAvatar from '../components/ProfileAvatar';
+import { getProfileDisplayName } from '../components/TripFriendPicker';
+import { useTranslation } from '../context/TranslationContext';
 
 export default function TripDetailScreen({ route }) {
   const { tripId } = route.params || {};
@@ -42,8 +45,13 @@ export default function TripDetailScreen({ route }) {
     addPlaceToTrip,
     updateTripPlace,
     removeTripPlace,
+    removeTripMember,
+    acceptTripInvite,
+    declineTripInvite,
   } = useAuth();
   const { getPlaceById } = useAppData();
+  const { t } = useTranslation();
+  const [isRespondingToInvite, setIsRespondingToInvite] = useState(false);
 
   const [trip, setTrip] = useState(route.params?.trip || null);
   const [isLoading, setIsLoading] = useState(true);
@@ -108,6 +116,50 @@ export default function TripDetailScreen({ route }) {
     (member) => (member.userId || member.user_id) === currentUser?.id
   );
   const canEditSharedNote = isOwner || currentMember?.status === 'accepted';
+  const isPendingInvite = !isOwner && currentMember?.status === 'invited';
+  const companions = (trip?.members || []).filter(Boolean);
+
+  const handleRespondToInvite = async (accept) => {
+    setIsRespondingToInvite(true);
+    const result = accept ? await acceptTripInvite(trip.id) : await declineTripInvite(trip.id);
+    setIsRespondingToInvite(false);
+
+    if (!result.success) {
+      Alert.alert(
+        accept ? t('tripInvites.acceptFailed') : t('tripInvites.declineFailed'),
+        result.message
+      );
+      return;
+    }
+
+    if (accept) {
+      loadTrip();
+    } else {
+      navigation.goBack();
+    }
+  };
+
+  const handleRemoveCompanion = (member) => {
+    const memberUserId = member.userId || member.user_id;
+
+    Alert.alert(getProfileDisplayName(member.user) || t('tripInvites.someone'), '', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          const result = await removeTripMember(trip.id, memberUserId);
+
+          if (!result.success) {
+            Alert.alert('Could not remove', result.message);
+            return;
+          }
+
+          loadTrip();
+        },
+      },
+    ]);
+  };
 
   const handleSaveTrip = async (payload) => {
     const result = await updateTrip(trip.id, payload);
@@ -121,6 +173,8 @@ export default function TripDetailScreen({ route }) {
     setEditTripVisible(false);
     if (updatedTrip?.id) {
       setTrip(updatedTrip);
+      // Reload so newly invited companions show up.
+      loadTrip();
     }
   };
 
@@ -409,6 +463,83 @@ export default function TripDetailScreen({ route }) {
                 </TouchableOpacity>
               ) : null}
             </View>
+          </View>
+
+          {isPendingInvite ? (
+            <View style={[styles.card, styles.inviteCard]}>
+              <Text style={styles.inviteTitle}>{t('tripInvites.newInviteTitle')}</Text>
+              <View style={styles.inviteButtons}>
+                <TouchableOpacity
+                  style={[styles.inviteButton, styles.inviteAccept]}
+                  activeOpacity={0.88}
+                  disabled={isRespondingToInvite}
+                  onPress={() => handleRespondToInvite(true)}
+                >
+                  <Text style={styles.inviteAcceptText}>{t('tripInvites.accept')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.inviteButton, styles.inviteDecline]}
+                  activeOpacity={0.88}
+                  disabled={isRespondingToInvite}
+                  onPress={() => handleRespondToInvite(false)}
+                >
+                  <Text style={styles.inviteDeclineText}>{t('tripInvites.decline')}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : null}
+
+          <View style={styles.card}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionTitleRow}>
+                <Ionicons name="people-outline" size={20} color={colors.primary} />
+                <Text style={styles.sectionTitle}>{t('tripInvites.members')}</Text>
+              </View>
+              {isOwner ? (
+                <TouchableOpacity
+                  style={styles.noteEditButton}
+                  activeOpacity={0.86}
+                  onPress={() => setEditTripVisible(true)}
+                >
+                  <Ionicons name="person-add-outline" size={16} color={colors.primary} />
+                  <Text style={styles.noteEditButtonText}>{t('tripInvites.inviteFriends')}</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            {companions.map((member) => {
+              const memberUserId = member.userId || member.user_id;
+              const isMemberOwner = member.role === 'owner';
+
+              return (
+                <View key={String(memberUserId)} style={styles.companionRow}>
+                  <ProfileAvatar
+                    profilePicturePath={member.user?.profile_picture_path}
+                    style={styles.companionAvatar}
+                  />
+                  <View style={styles.companionName}>
+                    <Text style={styles.companionNameText} numberOfLines={1}>
+                      {getProfileDisplayName(member.user) || t('tripInvites.someone')}
+                    </Text>
+                    <Text style={styles.companionStatus}>
+                      {isMemberOwner
+                        ? 'Owner'
+                        : member.status === 'accepted'
+                          ? t('tripInvites.joined')
+                          : t('tripInvites.invited')}
+                    </Text>
+                  </View>
+                  {isOwner && !isMemberOwner ? (
+                    <TouchableOpacity
+                      style={styles.companionRemove}
+                      onPress={() => handleRemoveCompanion(member)}
+                      accessibilityLabel="Remove"
+                    >
+                      <Ionicons name="close" size={18} color="#6B7280" />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              );
+            })}
           </View>
 
           <View style={styles.card}>
@@ -709,6 +840,73 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '800',
     color: '#222222',
+  },
+  inviteCard: {
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  inviteTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#222222',
+    marginBottom: 12,
+  },
+  inviteButtons: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  inviteButton: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inviteAccept: {
+    backgroundColor: colors.primary,
+  },
+  inviteAcceptText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  inviteDecline: {
+    backgroundColor: '#F3F4F6',
+  },
+  inviteDeclineText: {
+    color: '#222222',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  companionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  companionAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    marginRight: 10,
+  },
+  companionName: {
+    flex: 1,
+  },
+  companionNameText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#222222',
+  },
+  companionStatus: {
+    marginTop: 2,
+    fontSize: 12,
+    color: '#6B7280',
+  },
+  companionRemove: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   countText: {
     fontSize: 13,

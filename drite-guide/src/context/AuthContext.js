@@ -3,11 +3,12 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import * as Linking from 'expo-linking';
 
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   clearInvalidAuthSession,
   getCurrentSession,
@@ -41,6 +42,7 @@ import {
   deleteTrip as deleteTripInSupabase,
   declineTripInvite as declineTripInviteInSupabase,
   getTrip as fetchTrip,
+  getTripInviteCandidates as fetchTripInviteCandidates,
   getTripsForUser,
   inviteUserToTrip as inviteUserToTripInSupabase,
   removeTripMember as removeTripMemberInSupabase,
@@ -417,6 +419,66 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Trips used to be kept only on the device when saving to Supabase failed.
+  // Upload them once Supabase accepts trips again, so they can be shared.
+  const uploadingLocalTripsRef = useRef(false);
+  const uploadLocalTrips = async (userId) => {
+    if (uploadingLocalTripsRef.current) {
+      return;
+    }
+
+    const localTrips = await loadLocalTrips(userId);
+
+    if (localTrips.length === 0) {
+      return;
+    }
+
+    uploadingLocalTripsRef.current = true;
+    const remainingTrips = [];
+
+    try {
+      for (const localTrip of localTrips) {
+        try {
+          const createdTrip = await createTripInSupabase(userId, {
+            title: localTrip.title,
+            description: localTrip.description,
+            start_date: localTrip.start_date,
+            end_date: localTrip.end_date,
+            shared_note: localTrip.shared_note ?? localTrip.sharedNote ?? null,
+          });
+
+          for (const [index, tripPlace] of (localTrip.places || []).entries()) {
+            const placeId = tripPlace.place_id || tripPlace.placeId;
+
+            if (!placeId) {
+              continue;
+            }
+
+            try {
+              await addPlaceToTripInSupabase(createdTrip.id, {
+                place_id: placeId,
+                visit_date: tripPlace.visit_date || tripPlace.visitDate || null,
+                visit_start_time: tripPlace.visit_start_time || tripPlace.visitStartTime || null,
+                visit_end_time: tripPlace.visit_end_time || tripPlace.visitEndTime || null,
+                note: tripPlace.note || null,
+                order_index: tripPlace.order_index ?? tripPlace.orderIndex ?? index,
+              });
+            } catch (placeError) {
+              logWarning('Could not upload a trip place:', placeError?.message);
+            }
+          }
+        } catch (error) {
+          logWarning('Could not upload a local trip:', error?.message);
+          remainingTrips.push(localTrip);
+        }
+      }
+
+      await persistLocalTrips(remainingTrips, userId);
+    } finally {
+      uploadingLocalTripsRef.current = false;
+    }
+  };
+
   const loadTrips = async () => {
     if (!currentUser?.id) {
       setTrips([]);
@@ -424,6 +486,7 @@ export function AuthProvider({ children }) {
     }
 
     try {
+      await uploadLocalTrips(currentUser.id);
       const nextTrips = await getTripsForUser(currentUser.id);
       const localTrips = await loadLocalTrips(currentUser.id);
       const normalizedRemoteTrips = (nextTrips || []).map(normalizeTrip).filter(Boolean);
@@ -569,6 +632,31 @@ export function AuthProvider({ children }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const loadTripsRef = useRef(loadTrips);
+  loadTripsRef.current = loadTrips;
+
+  // Trip changes (new invites, accepted invites, edits by the owner) arrive
+  // live, so an invitation shows up without reopening the app.
+  useEffect(() => {
+    if (!currentUser?.id || !isSupabaseConfigured) {
+      return undefined;
+    }
+
+    let reloadTimer = null;
+    const channel = supabase
+      .channel(`trips-${currentUser.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trips' }, () => {
+        clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(() => loadTripsRef.current?.(), 600);
+      })
+      .subscribe();
+
+    return () => {
+      clearTimeout(reloadTimer);
+      supabase.removeChannel(channel);
+    };
+  }, [currentUser?.id]);
 
   // Reload user-owned data only when the active user changes.
   useEffect(() => {
@@ -1333,7 +1421,24 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const inviteUserToTrip = async (tripId, username) => {
+  const getTripInviteCandidates = async () => {
+    if (!currentUser?.id) {
+      return { success: false, candidates: [], message: 'Sign in required' };
+    }
+
+    try {
+      const candidates = await fetchTripInviteCandidates(currentUser.id);
+      return { success: true, candidates: candidates.map(normalizeUser).filter(Boolean) };
+    } catch (error) {
+      return {
+        success: false,
+        candidates: [],
+        message: getSupabaseErrorMessage(error, 'Could not load your friends.'),
+      };
+    }
+  };
+
+  const inviteUserToTrip = async (tripId, userId) => {
     if (!tripId || !currentUser) {
       return {
         success: false,
@@ -1352,7 +1457,7 @@ export function AuthProvider({ children }) {
     try {
       const member = await inviteUserToTripInSupabase(
         tripId,
-        username,
+        userId,
         currentUser.id
       );
 
@@ -1682,6 +1787,7 @@ export function AuthProvider({ children }) {
       removeTripPlace,
 
       inviteUserToTrip,
+      getTripInviteCandidates,
       removeTripMember,
       acceptTripInvite,
       declineTripInvite,

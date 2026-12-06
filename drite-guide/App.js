@@ -3,6 +3,7 @@ import { Dimensions, Platform, View } from 'react-native';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as ExpoSplashScreen from 'expo-splash-screen';
 import { NavigationContainer } from '@react-navigation/native';
+import { navigationRef } from './src/navigation/navigationRef';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import RootNavigator from './src/navigation/RootNavigator';
 import { AuthProvider } from './src/context/AuthContext';
@@ -114,7 +115,7 @@ export default function App() {
           <AuthProvider>
             <TranslationProvider>
               <AppDataProvider initialData={bootstrapData}>
-                <NavigationContainer>
+                <NavigationContainer ref={navigationRef}>
                   <RootNavigator />
                 </NavigationContainer>
               </AppDataProvider>

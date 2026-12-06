@@ -20,6 +20,7 @@ import { useTranslation } from '../context/TranslationContext';
 import { formatDateRangeForDisplay } from '../utils/dateFormat';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
+import TripInvitesList from '../components/TripInvitesList';
 
 export default function SavedScreen({ route }) {
   const navigation = useNavigation();
@@ -161,6 +162,12 @@ export default function SavedScreen({ route }) {
                 </Text>
               </TouchableOpacity>
             </View>
+          ) : null}
+
+          {isLoggedIn ? (
+            <TripInvitesList
+              onOpenTrip={(tripId) => navigation.navigate('TripDetails', { tripId })}
+            />
           ) : null}
 
           {activeTab === 'trips' ? (

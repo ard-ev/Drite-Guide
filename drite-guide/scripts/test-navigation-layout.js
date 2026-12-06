@@ -42,6 +42,7 @@ function renderNavigator(platform, bottomInset) {
       };
     }
     if (name === '../context/TranslationContext') return { useTranslation: () => ({ t: (key) => key }) };
+    if (name === '../context/AuthContext') return { useAuth: () => ({ tripInvites: [] }) };
     if (name === '../theme/colors') return { primary: '#d51e1e' };
     if (name === './tabBarLayout') return layoutModule.exports;
     if (/StackNavigator$/.test(name)) return () => null;

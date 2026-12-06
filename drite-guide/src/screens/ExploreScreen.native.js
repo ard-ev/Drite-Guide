@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import MapView, { Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
+import Constants from 'expo-constants';
 
 import colors from '../theme/colors';
 import { useAppData } from '../context/AppDataContext';
@@ -32,6 +33,95 @@ const FALLBACK_REGION = {
     latitudeDelta: 1.8,
     longitudeDelta: 1.8,
 };
+
+// Google Maps on Android needs a Maps SDK key in the build (see app.config.js)
+// and crashes without one. Builds without a key show an OpenStreetMap view.
+const USE_WEB_MAP =
+    Platform.OS === 'android' && !Constants.expoConfig?.extra?.androidGoogleMapsEnabled;
+
+const WEB_MAP_HTML = `<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body, #map { width: 100%; height: 100%; }
+      body { background: #f5f5f5; font-family: -apple-system, Roboto, sans-serif; }
+      .leaflet-bottom.leaflet-left { margin-bottom: 170px; }
+      .leaflet-control-attribution { font-size: 10px; }
+      .pin { position: relative; width: 0; height: 0; }
+      .pin svg { position: absolute; left: -15px; top: -34px; width: 30px; height: 34px; }
+      .pin .label { display: none; position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+        background: #fff; color: #222; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 10px;
+        white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.18); }
+      .show-labels .pin .label { display: block; }
+      .dot { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 6px; background: #D62828;
+        border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <script>
+      var map = L.map('map', { zoomControl: false, attributionControl: false }).setView([${FALLBACK_REGION.latitude}, ${FALLBACK_REGION.longitude}], 8);
+      L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+      var send = function (message) { window.ReactNativeWebView.postMessage(JSON.stringify(message)); };
+      var markerLayer = L.layerGroup().addTo(map);
+      var userMarker = null;
+      var hasFitted = false;
+      var pinSvg = '<svg viewBox="0 0 24 28"><path fill="#D62828" stroke="#fff" stroke-width="1.5" d="M12 1C6.5 1 2 5.3 2 10.7 2 18 12 27 12 27s10-9 10-16.3C22 5.3 17.5 1 12 1z"/><circle cx="12" cy="10.5" r="3.6" fill="#fff"/></svg>';
+      function escapeHtml(value) {
+        return String(value || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function updateZoomClasses() {
+        document.body.classList.toggle('show-labels', map.getZoom() >= 12);
+      }
+      map.on('zoomend', updateZoomClasses);
+      map.on('click', function () { send({ type: 'map' }); });
+      window.setMapData = function (places, userLocation) {
+        markerLayer.clearLayers();
+        places.forEach(function (place) {
+          var icon = L.divIcon({
+            className: '',
+            html: '<div class="pin">' + pinSvg + '<div class="label">' + escapeHtml(place.name) + '</div></div>',
+            iconSize: [0, 0]
+          });
+          L.marker([place.lat, place.lng], { icon: icon })
+            .on('click', function (event) {
+              L.DomEvent.stopPropagation(event);
+              send({ type: 'marker', id: place.id });
+            })
+            .addTo(markerLayer);
+        });
+        if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
+        if (userLocation) {
+          userMarker = L.circleMarker([userLocation.latitude, userLocation.longitude], {
+            radius: 8, color: '#fff', weight: 3, fillColor: '#1A73E8', fillOpacity: 1
+          }).addTo(map);
+        }
+        if (!hasFitted) {
+          hasFitted = true;
+          if (userLocation) {
+            map.setView([userLocation.latitude, userLocation.longitude], 11);
+          } else if (places.length > 0) {
+            map.fitBounds(places.map(function (p) { return [p.lat, p.lng]; }), { padding: [40, 40] });
+          }
+        }
+        updateZoomClasses();
+      };
+      window.centerOn = function (lat, lng) { map.flyTo([lat, lng], 12, { duration: 0.7 }); };
+      send({ type: 'ready' });
+    </script>
+  </body>
+</html>`;
 
 const ZOOM_LEVELS = {
     DOTS_ONLY: 1.2,
@@ -108,6 +198,7 @@ export default function ExploreScreen({ route }) {
     const navigation = useNavigation();
     const screenScrollRef = useRef(null);
     const mapRef = useRef(null);
+    const webMapRef = useRef(null);
     const { places, cities, categories, refreshData } = useAppData();
     const { t, tc, language } = useTranslation();
 
@@ -405,6 +496,13 @@ export default function ExploreScreen({ route }) {
 
             setMapRegion(targetRegion);
 
+            if (USE_WEB_MAP) {
+                webMapRef.current?.injectJavaScript(
+                    `window.centerOn && window.centerOn(${targetRegion.latitude}, ${targetRegion.longitude}); true;`
+                );
+                return;
+            }
+
             if (mapRef.current) {
                 mapRef.current.animateToRegion(targetRegion, 700);
             }
@@ -436,6 +534,60 @@ export default function ExploreScreen({ route }) {
         setTimeout(() => {
             navigation.navigate('PlaceDetails', { placeId });
         }, 150);
+    };
+
+    const webMapPlacesJson = useMemo(
+        () =>
+            JSON.stringify(
+                filteredPlaces.filter(Boolean).map((place) => ({
+                    id: String(place.id),
+                    name: place.name,
+                    lat: place.latitude,
+                    lng: place.longitude,
+                }))
+            ),
+        [filteredPlaces]
+    );
+
+    const pushWebMapData = () => {
+        webMapRef.current?.injectJavaScript(
+            `window.setMapData && window.setMapData(${webMapPlacesJson}, ${JSON.stringify(userLocation || null)}); true;`
+        );
+    };
+
+    useEffect(() => {
+        if (USE_WEB_MAP && showMapExpanded) {
+            pushWebMapData();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [webMapPlacesJson, userLocation, showMapExpanded]);
+
+    const handleWebMapMessage = (event) => {
+        let message = null;
+
+        try {
+            message = JSON.parse(event.nativeEvent.data);
+        } catch (_error) {
+            return;
+        }
+
+        if (message?.type === 'ready') {
+            pushWebMapData();
+            return;
+        }
+
+        if (message?.type === 'marker') {
+            const place = filteredPlaces.find((item) => String(item?.id) === String(message.id));
+
+            if (place) {
+                handleMarkerPress(place);
+            }
+            return;
+        }
+
+        if (message?.type === 'map' && showPlacePreview) {
+            closePlacePreview();
+        }
     };
 
     const handleRegionChangeComplete = (region) => {
@@ -656,6 +808,16 @@ export default function ExploreScreen({ route }) {
                         onRequestClose={() => setShowMapExpanded(false)}
                     >
                         <View style={styles.expandedMapContainer}>
+                            {USE_WEB_MAP ? (
+                            <WebView
+                                ref={webMapRef}
+                                source={{ html: WEB_MAP_HTML }}
+                                style={styles.expandedMapView}
+                                originWhitelist={['*']}
+                                onMessage={handleWebMapMessage}
+                                setSupportMultipleWindows={false}
+                            />
+                            ) : (
                             <MapView
                                 ref={mapRef}
                                 style={styles.expandedMapView}
@@ -690,6 +852,7 @@ export default function ExploreScreen({ route }) {
                                     </Marker>
                                 ))}
                             </MapView>
+                            )}
 
                             <SafeAreaView
                                 edges={Platform.OS === 'android' ? [] : undefined}

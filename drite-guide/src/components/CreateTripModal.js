@@ -18,6 +18,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import CalendarPickerModal from './CalendarPickerModal';
+import TripFriendPicker from './TripFriendPicker';
+import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../context/TranslationContext';
 import colors from '../theme/colors';
 import {
   formatDateForDisplay,
@@ -31,8 +34,12 @@ export default function CreateTripModal({
   initialTrip = null,
   onClose,
   onSave,
+  canInviteFriends = true,
 }) {
   const insets = useSafeAreaInsets();
+  const { inviteUserToTrip } = useAuth();
+  const { t } = useTranslation();
+  const [selectedFriendIds, setSelectedFriendIds] = useState(() => new Set());
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -120,6 +127,7 @@ export default function CreateTripModal({
     setStartDate(initialTrip?.start_date || '');
     setEndDate(initialTrip?.end_date || '');
     setSharedNote(initialTrip?.shared_note || initialTrip?.sharedNote || '');
+    setSelectedFriendIds(new Set());
     setDatePickerVisible(false);
   }, [initialTrip, visible]);
 
@@ -184,11 +192,32 @@ export default function CreateTripModal({
       end_date: normalizedEndDate,
       shared_note: sharedNote.trim() || null,
     });
-    setIsSaving(false);
 
     if (!result?.success) {
+      setIsSaving(false);
       Alert.alert('Trip save failed', result?.message || 'Trip could not be saved.');
       return;
+    }
+
+    const savedTripId = result.trip?.id || initialTrip?.id;
+    let failedInvites = 0;
+    let lastInviteError = '';
+
+    if (canInviteFriends && savedTripId) {
+      for (const friendId of selectedFriendIds) {
+        const inviteResult = await inviteUserToTrip(savedTripId, friendId);
+
+        if (!inviteResult?.success) {
+          failedInvites += 1;
+          lastInviteError = inviteResult?.message || '';
+        }
+      }
+    }
+
+    setIsSaving(false);
+
+    if (failedInvites > 0) {
+      Alert.alert(t('tripInvites.inviteFailed'), lastInviteError);
     }
 
     closeWithAnimation(result.trip);
@@ -206,6 +235,20 @@ export default function CreateTripModal({
     if (nextStartDate && nextEndDate) {
       setDatePickerVisible(false);
     }
+  };
+
+  const toggleFriend = (friendId) => {
+    setSelectedFriendIds((current) => {
+      const next = new Set(current);
+
+      if (next.has(friendId)) {
+        next.delete(friendId);
+      } else {
+        next.add(friendId);
+      }
+
+      return next;
+    });
   };
 
   const registerInputLayout = (key) => (event) => {
@@ -239,7 +282,7 @@ export default function CreateTripModal({
           <View style={styles.header}>
             <View>
               <Text style={styles.title}>{isEditing ? 'Edit Trip' : 'Create Trip'}</Text>
-              <Text style={styles.subtitle}>Plan the dates, places, and shared note.</Text>
+              <Text style={styles.subtitle}>Plan the dates, places, shared note and who comes along.</Text>
             </View>
 
             <TouchableOpacity style={styles.closeButton} onPress={() => closeWithAnimation()}>
@@ -329,6 +372,15 @@ export default function CreateTripModal({
               placeholderTextColor="#A1A1AA"
               multiline
             />
+
+            {canInviteFriends ? (
+              <TripFriendPicker
+                visible={visible}
+                existingMembers={initialTrip?.members || []}
+                selectedIds={selectedFriendIds}
+                onToggle={toggleFriend}
+              />
+            ) : null}
 
             <TouchableOpacity
               style={[styles.saveButton, isSaving && styles.saveButtonDisabled]}

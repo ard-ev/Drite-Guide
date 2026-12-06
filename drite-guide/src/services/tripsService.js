@@ -1,6 +1,5 @@
 import { assertSupabaseConfigured, supabase } from '../lib/supabase';
 import { getPlacesByIds } from './placesService';
-import { getProfileByUsername } from './profileService';
 import { getAuthenticatedProfileId, throwIfSupabaseError } from './supabaseService';
 
 const PUBLIC_PROFILE_SELECT = [
@@ -528,11 +527,56 @@ export async function removeTripPlace(tripId, tripPlaceId) {
   throwIfSupabaseError(error, 'Could not remove this place from the trip.');
 }
 
-export async function inviteUserToTrip(tripId, username, invitedByUserId) {
+// People the user can invite to a trip: those who follow the user and whom
+// the user follows back. The database enforces the same rule when inviting.
+export async function getTripInviteCandidates(currentUserId) {
+  assertSupabaseConfigured();
+  const profileId = await getAuthenticatedProfileId(currentUserId);
+
+  const [followingResult, followersResult] = await Promise.all([
+    supabase.from('user_followers').select('following_id').eq('follower_id', profileId),
+    supabase.from('user_followers').select('follower_id').eq('following_id', profileId),
+  ]);
+
+  throwIfSupabaseError(followingResult.error, 'Could not load your friends.');
+  throwIfSupabaseError(followersResult.error, 'Could not load your friends.');
+
+  const followerIds = new Set((followersResult.data || []).map((row) => String(row.follower_id)));
+  const mutualIds = [
+    ...new Set(
+      (followingResult.data || [])
+        .map((row) => String(row.following_id))
+        .filter((id) => followerIds.has(id) && id !== String(profileId))
+    ),
+  ];
+
+  if (mutualIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from('user_profile')
+    .select(PUBLIC_PROFILE_SELECT)
+    .in('id', mutualIds);
+
+  throwIfSupabaseError(error, 'Could not load your friends.');
+
+  return (data || []).sort((left, right) =>
+    String(left.username || '').localeCompare(String(right.username || ''))
+  );
+}
+
+export async function inviteUserToTrip(tripId, targetUserId, invitedByUserId) {
   assertSupabaseConfigured();
   const profileId = await getAuthenticatedProfileId(invitedByUserId);
 
-  const targetProfile = await getProfileByUsername(username, profileId);
+  const { data: targetProfile, error: targetError } = await supabase
+    .from('user_profile')
+    .select(PUBLIC_PROFILE_SELECT)
+    .eq('id', targetUserId)
+    .maybeSingle();
+
+  throwIfSupabaseError(targetError, 'Could not invite this user.');
 
   if (!targetProfile?.id) {
     throw new Error('User account could not be found.');
@@ -542,6 +586,7 @@ export async function inviteUserToTrip(tripId, username, invitedByUserId) {
     .from('trips')
     .select('*')
     .eq('id', tripId)
+    .eq('owner_id', profileId)
     .single();
 
   throwIfSupabaseError(tripError, 'Could not invite this user.');
@@ -550,34 +595,31 @@ export async function inviteUserToTrip(tripId, username, invitedByUserId) {
     throw new Error('This user already owns the trip.');
   }
 
-  const now = new Date().toISOString();
-  const currentMembers = normalizeStoredTripMembers(trip).filter(
-    (member) => member.role !== 'owner'
-  );
+  const currentMembers = normalizeStoredTripMembers(trip);
   const existingMember = currentMembers.find(
     (member) => String(member.user_id) === String(targetProfile.id)
   );
+
+  if (existingMember) {
+    return { ...existingMember, user: targetProfile };
+  }
+
+  const now = new Date().toISOString();
   const nextMember = {
-    ...(existingMember || {}),
-    id: existingMember?.id || createTripMemberId(),
+    id: createTripMemberId(),
     trip_id: tripId,
     user_id: targetProfile.id,
     role: 'member',
-    status: existingMember?.status || 'invited',
-    invited_by_user_id: existingMember?.invited_by_user_id || profileId,
-    created_at: existingMember?.created_at || now,
+    status: 'invited',
+    invited_by_user_id: profileId,
+    created_at: now,
     updated_at: now,
   };
-  const nextMembers = existingMember
-    ? currentMembers.map((member) =>
-        String(member.user_id) === String(targetProfile.id) ? nextMember : member
-      )
-    : [...currentMembers, nextMember];
 
   const { error } = await supabase
     .from('trips')
     .update({
-      members: nextMembers,
+      members: [...currentMembers, nextMember],
       updated_at: now,
     })
     .eq('id', tripId)
@@ -629,7 +671,7 @@ export async function removeTripMember(tripId, userId) {
   throwIfSupabaseError(tripError, 'Could not remove this member.');
 
   const nextMembers = normalizeStoredTripMembers(trip).filter(
-    (member) => member.role !== 'owner' && String(member.user_id) !== String(userId)
+    (member) => member.role === 'owner' || String(member.user_id) !== String(userId)
   );
 
   const { error } = await supabase

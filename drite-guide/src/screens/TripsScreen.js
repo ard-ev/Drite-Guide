@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
 import CreateTripModal from '../components/CreateTripModal';
+import TripInvitesList from '../components/TripInvitesList';
 import { useAuth } from '../context/AuthContext';
 import colors from '../theme/colors';
 import { formatDateRangeForDisplay } from '../utils/dateFormat';
@@ -84,6 +85,12 @@ export default function TripsScreen() {
               <Ionicons name="add" size={22} color={colors.primary} />
             </TouchableOpacity>
           </View>
+
+          {isLoggedIn ? (
+            <TripInvitesList
+              onOpenTrip={(tripId) => navigation.navigate('TripDetails', { tripId })}
+            />
+          ) : null}
 
           {!isLoggedIn ? (
             <View style={styles.emptyCard}>
