@@ -1,4 +1,11 @@
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+// Retired: this endpoint used to return the email address for any username,
+// which let anyone holding the public app key collect every user's email.
+// Username login now runs through `login-with-username`, which only signs in
+// with the correct password and never returns the address.
+//
+// App versions before 3.0.4 still call this endpoint. Answering with no email
+// makes them show "account not found" for username login; logging in with the
+// email address keeps working there.
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,93 +13,13 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
-const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || '';
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-
-function jsonResponse(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      ...corsHeaders,
-      'Content-Type': 'application/json',
-    },
-  });
-}
-
-function normalizeEmail(value: unknown) {
-  return String(value || '').trim().toLowerCase();
-}
-
-function normalizeUsername(value: unknown) {
-  return String(value || '')
-    .trim()
-    .replace(/^@+/, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9._]+/g, '')
-    .slice(0, 30);
-}
-
-function getBearerToken(req: Request) {
-  const authorization = req.headers.get('authorization') || '';
-  const [, token] = authorization.match(/^Bearer\s+(.+)$/i) || [];
-  return token || '';
-}
-
-Deno.serve(async (req) => {
+Deno.serve((req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
-  if (req.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed' }, 405);
-  }
-
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
-    return jsonResponse(
-      { error: 'Login lookup is not configured.', code: 'login_lookup_not_configured' },
-      500
-    );
-  }
-
-  const requestKey = req.headers.get('apikey') || getBearerToken(req);
-
-  if (requestKey !== SUPABASE_ANON_KEY) {
-    return jsonResponse({ error: 'Unauthorized', code: 'unauthorized' }, 401);
-  }
-
-  const payload = await req.json().catch(() => null);
-  const identifier = normalizeEmail(payload?.identifier);
-  const username = normalizeUsername(identifier);
-
-  if (!identifier) {
-    return jsonResponse({ email: null, code: 'missing_identifier' }, 400);
-  }
-
-  const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
-
-  const query = admin
-    .from('user_profile')
-    .select('email')
-    .limit(1);
-
-  const { data, error } = identifier.includes('@')
-    ? await query.eq('email', identifier).maybeSingle()
-    : await query.eq('normalized_username', username).maybeSingle();
-
-  if (error) {
-    return jsonResponse(
-      { error: 'Could not resolve login.', code: 'login_lookup_failed' },
-      500
-    );
-  }
-
-  return jsonResponse({
-    email: normalizeEmail(data?.email) || null,
+  return new Response(JSON.stringify({ email: null, code: 'endpoint_retired' }), {
+    status: 200,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
 });

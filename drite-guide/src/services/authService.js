@@ -58,57 +58,68 @@ function isDuplicateUsernameError(error) {
   );
 }
 
-function isMissingResolveLoginEmailFunctionError(error) {
-  const message = getSupabaseErrorMessage(error, '').toLowerCase();
-
-  return (
-    error?.code === 'PGRST202' ||
-    (
-      message.includes('resolve_login_email') &&
-      message.includes('schema cache')
-    ) ||
-    (
-      message.includes('could not find the function') &&
-      message.includes('resolve_login_email')
-    )
-  );
+async function readFunctionErrorBody(error) {
+  try {
+    return await error?.context?.json();
+  } catch (_error) {
+    return null;
+  }
 }
 
-async function resolveLoginEmail(identifier) {
-  const normalizedIdentifier = normalizeUsername(identifier);
+// Username login runs on the server so the account's email address is never
+// sent to a client that has not proven it knows the password.
+async function signInWithUsername(identifier, password) {
+  const { data, error } = await supabase.functions.invoke('login-with-username', {
+    body: { username: normalizeUsername(identifier), password },
+  });
 
-  const { data: functionData, error: functionError } = await supabase.functions.invoke(
-    'resolve-login-email',
-    {
-      body: { identifier: normalizedIdentifier },
+  if (error) {
+    const body = await readFunctionErrorBody(error);
+
+    if (body?.code === 'email_not_confirmed') {
+      const emailNotVerifiedError = createEmailNotVerifiedError();
+      emailNotVerifiedError.verificationEmail = normalizeEmail(body.email);
+      throw emailNotVerifiedError;
     }
-  );
 
-  if (!functionError && (typeof functionData?.email === 'string' || functionData?.email === null)) {
-    return normalizeEmail(functionData.email);
+    if (body?.code === 'over_request_rate_limit') {
+      throw createCodedError(body.error, 'over_request_rate_limit', 429);
+    }
+
+    if (body?.code === 'invalid_credentials') {
+      throw createCodedError('Invalid login credentials', 'invalid_credentials', 400);
+    }
+
+    throwIfSupabaseError(error, 'Login failed.');
   }
 
-  const { data: resolvedEmail, error: resolveError } = await supabase.rpc(
-    'resolve_login_email',
-    { identifier_value: normalizedIdentifier }
-  );
-
-  if (!resolveError) {
-    return normalizeEmail(resolvedEmail);
+  if (!data?.session?.access_token || !data?.session?.refresh_token) {
+    throw new Error('Login failed.');
   }
 
-  if (!isMissingResolveLoginEmailFunctionError(resolveError)) {
-    throwIfSupabaseError(resolveError, 'Login failed.');
+  const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+    access_token: data.session.access_token,
+    refresh_token: data.session.refresh_token,
+  });
+
+  throwIfSupabaseError(sessionError, 'Login failed.');
+  return sessionData;
+}
+
+async function signInWithEmail(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    if (isEmailNotVerifiedError(error)) {
+      const emailNotVerifiedError = createEmailNotVerifiedError();
+      emailNotVerifiedError.verificationEmail = email;
+      throw emailNotVerifiedError;
+    }
+
+    throwIfSupabaseError(error, 'Login failed.');
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from('user_profile')
-    .select('email')
-    .eq('normalized_username', normalizedIdentifier)
-    .maybeSingle();
-
-  throwIfSupabaseError(profileError, 'Login failed.');
-  return normalizeEmail(profile?.email);
+  return data;
 }
 
 export function isEmailNotVerifiedError(error) {
@@ -343,30 +354,15 @@ export async function signIn(identifier, password) {
   const trimmedIdentifier = String(identifier || '').trim();
   const cleanPassword = String(password || '');
 
-  let email = trimmedIdentifier.toLowerCase();
-
-  if (!email.includes('@')) {
-    email = await resolveLoginEmail(email);
-  }
-
-  if (!email) {
+  if (!trimmedIdentifier) {
     throw new Error('User account could not be found.');
   }
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password: cleanPassword,
-  });
-
-  if (error) {
-    if (isEmailNotVerifiedError(error)) {
-      const emailNotVerifiedError = createEmailNotVerifiedError();
-      emailNotVerifiedError.verificationEmail = email;
-      throw emailNotVerifiedError;
-    }
-
-    throwIfSupabaseError(error, 'Login failed.');
-  }
+  const isEmailLogin = trimmedIdentifier.includes('@');
+  const data = isEmailLogin
+    ? await signInWithEmail(normalizeEmail(trimmedIdentifier), cleanPassword)
+    : await signInWithUsername(trimmedIdentifier, cleanPassword);
+  const email = normalizeEmail(data?.user?.email || (isEmailLogin ? trimmedIdentifier : ''));
 
   if (!data?.user?.email_confirmed_at) {
     await supabase.auth.signOut();

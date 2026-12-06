@@ -27,6 +27,7 @@ async function main() {
   loadFunction(context, auth, 'isEmailRateLimitError');
   loadFunction(context, auth, 'isAuthRateLimitError');
   loadFunction(context, auth, 'isEmailNotVerifiedError');
+  vm.runInContext(auth.match(/function createCodedError\([^]*?\n\}/)[0], context);
 
   for (const error of [
     { status: 429, code: 'over_request_rate_limit', message: 'Request rate limit exceeded' },
@@ -151,19 +152,55 @@ async function main() {
   await signupRetry;
   console.log('PASS: duplicate signup prevention and retry');
 
-  // A successful lookup with no matching username must not call the private RPC.
+  // Username login happens on the server; the client never learns the email
+  // and never queries user_profile.email or the private lookup RPC itself.
+  assert.ok(!auth.includes('resolve-login-email'), 'Client must not call the email lookup function');
+  assert.ok(!auth.includes("rpc(\n    'resolve_login_email'"), 'Client must not call the private lookup RPC');
+  let invokedWith;
+  let appliedTokens;
   Object.assign(context, {
     supabase: {
-      functions: { invoke: async () => ({ data: { email: null }, error: null }) },
+      functions: {
+        invoke: async (name, options) => {
+          invokedWith = { name, body: options.body };
+          return { data: { session: { access_token: 'a', refresh_token: 'r' } }, error: null };
+        },
+      },
+      auth: {
+        setSession: async (tokens) => {
+          appliedTokens = tokens;
+          return { data: { session: { user: { id: 'u' } }, user: { id: 'u' } }, error: null };
+        },
+      },
       rpc: () => { throw new Error('Must not call the private login lookup RPC'); },
     },
+    createEmailNotVerifiedError: () => Object.assign(new Error('not verified'), { code: 'email_not_verified' }),
   });
-  const resolveLogin = auth.match(/async function resolveLoginEmail\([^]*?\n\}/);
-  vm.runInContext(resolveLogin[0], context);
-  assert.equal(await context.resolveLoginEmail('unknown_username'), '');
-  context.supabase.functions.invoke = async () => ({ data: { email: 'User@Example.com' }, error: null });
-  assert.equal(await context.resolveLoginEmail('existing_username'), 'user@example.com');
-  console.log('PASS: username lookup handles missing and existing accounts without private RPC');
+  loadFunction(context, helpers, 'normalizeUsername');
+  loadFunction(context, helpers, 'normalizeEmail');
+  for (const name of ['readFunctionErrorBody', 'signInWithUsername']) {
+    const source = auth.match(new RegExp(`async function ${name}\\([^]*?\\n\\}`));
+    vm.runInContext(source[0], context);
+  }
+  const usernameLogin = await context.signInWithUsername('@Existing_User', 'Secret1!');
+  assert.equal(invokedWith.name, 'login-with-username');
+  assert.equal(invokedWith.body.username, 'existing_user');
+  assert.deepEqual({ ...appliedTokens }, { access_token: 'a', refresh_token: 'r' });
+  assert.equal(usernameLogin.user.id, 'u');
+  context.supabase.functions.invoke = async () => ({
+    data: null,
+    error: { message: 'Edge Function returned a non-2xx status code', context: { json: async () => ({ code: 'invalid_credentials' }) } },
+  });
+  await assert.rejects(context.signInWithUsername('existing_user', 'wrong'), (error) => error.code === 'invalid_credentials');
+  context.supabase.functions.invoke = async () => ({
+    data: null,
+    error: { message: 'non-2xx', context: { json: async () => ({ code: 'email_not_confirmed', email: 'User@Example.com' }) } },
+  });
+  await assert.rejects(
+    context.signInWithUsername('existing_user', 'Secret1!'),
+    (error) => error.code === 'email_not_verified' && error.verificationEmail === 'user@example.com'
+  );
+  console.log('PASS: username login runs server-side, sets the session and maps wrong-password and unverified errors');
 
   // A temporary profile outage must not discard a valid persisted session.
   let appliedSession;
