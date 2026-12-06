@@ -652,8 +652,6 @@ export default function ExploreScreen({ route }) {
                     <Modal
                         visible={showMapExpanded}
                         transparent={false}
-                        statusBarTranslucent={Platform.OS === 'android'}
-                        navigationBarTranslucent={Platform.OS === 'android'}
                         animationType="fade"
                         onRequestClose={() => setShowMapExpanded(false)}
                     >

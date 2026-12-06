@@ -236,7 +236,7 @@ export default function TripPlaceScheduleModal({
   };
 
   return (
-    <Modal visible={isMounted} transparent animationType="none" statusBarTranslucent={Platform.OS === 'android'} navigationBarTranslucent={Platform.OS === 'android'} onRequestClose={() => closeWithAnimation()}>
+    <Modal visible={isMounted} transparent animationType="none" onRequestClose={() => closeWithAnimation()}>
       <KeyboardAvoidingView
         style={[styles.modalRoot, Platform.OS === 'android' && { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

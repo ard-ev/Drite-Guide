@@ -226,7 +226,7 @@ export default function TripPlacePickerModal({
   }, [places, query]);
 
   return (
-    <Modal visible={isMounted} transparent animationType="none" statusBarTranslucent={Platform.OS === 'android'} navigationBarTranslucent={Platform.OS === 'android'} onRequestClose={closeWithAnimation}>
+    <Modal visible={isMounted} transparent animationType="none" onRequestClose={closeWithAnimation}>
       <View style={[styles.modalRoot, Platform.OS === 'android' && { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
         <Animated.View
           style={[styles.backdropOverlay, styles.noPointerEvents, { opacity: backdropOpacity }]}

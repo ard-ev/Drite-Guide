@@ -3,7 +3,7 @@
     "name": "Dritë Guide",
     "slug": "drite-guide",
     "version": "3.0.3",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/logo.png",
     "scheme": "driteguide",
     "userInterfaceStyle": "automatic",
@@ -66,7 +66,16 @@
         }
       ],
       "expo-video",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "reactCompiler": true

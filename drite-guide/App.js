@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Dimensions, Platform, View } from 'react-native';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import * as ExpoSplashScreen from 'expo-splash-screen';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
@@ -16,6 +17,19 @@ import { logWarning } from './src/utils/logger';
 import AppSplashScreen from './src/screens/SplashScreen';
 
 ExpoSplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Phones stay in portrait. Tablets and foldables (shortest side >= 600dp) may
+// rotate and resize, as Google Play / Android 16 require for large screens.
+const LARGE_SCREEN_MIN_DP = 600;
+if (Platform.OS !== 'web') {
+  const { width, height } = Dimensions.get('screen');
+
+  if (Math.min(width, height) < LARGE_SCREEN_MIN_DP) {
+    ScreenOrientation.lockAsync(
+      ScreenOrientation.OrientationLock.PORTRAIT_UP
+    ).catch(() => {});
+  }
+}
 
 // With cached data the app can open almost immediately; on a first launch we
 // wait for the network a little, but never longer than this.

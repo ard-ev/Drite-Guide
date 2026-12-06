@@ -182,8 +182,6 @@ export default function AddToTripModal({ visible, place, onClose, onAdded }) {
       <Modal
         visible={isMounted && !createTripVisible}
         transparent
-        statusBarTranslucent={Platform.OS === 'android'}
-        navigationBarTranslucent={Platform.OS === 'android'}
         animationType="none"
         onRequestClose={() => closeWithAnimation()}
       >
