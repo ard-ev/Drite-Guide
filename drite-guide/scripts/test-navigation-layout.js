@@ -62,8 +62,9 @@ for (const bottomInset of [0, 24, 48, 80]) {
   for (const routeName of ['Home', 'Explore', 'Saved', 'Account']) {
     const { tabBarStyle: style } = navigator.props.screenOptions({ route: { name: routeName } });
     assert.notEqual(style.position, 'absolute', 'Android scenes must reserve menu space automatically');
-    assert.ok(style.paddingBottom >= bottomInset, 'Labels must remain above the Android system navigation');
-    assert.equal(style.height - style.paddingBottom - style.paddingTop, 64,
+    assert.ok(style.paddingBottom >= bottomInset + 12, 'Labels need a buffer above the Android system navigation');
+    assert.equal(style.height - bottomInset, 80, 'Material 3 navigation bar is 80dp above the system bar');
+    assert.ok(style.height - style.paddingBottom - style.paddingTop >= 48,
       'System bars must not shrink the icon/label touch area');
     for (const screenHeight of [640, 800, 960]) {
       const sceneBottom = screenHeight - style.height;

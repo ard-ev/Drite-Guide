@@ -272,8 +272,62 @@ export async function getTripsForUser(userId) {
     )
   );
 
-  const hydratedTrips = await Promise.all(allTrips.map(hydrateTrip));
+  const hydratedTrips = await hydrateTrips(allTrips);
   return hydratedTrips.map((trip) => annotateTripForUser(trip, userId));
+}
+
+// Batch variant of hydrateTrip: one profile query and one places query for all
+// trips together instead of two queries per trip.
+async function hydrateTrips(trips) {
+  const validTrips = (trips || []).filter((trip) => trip?.id);
+
+  if (validTrips.length === 0) {
+    return [];
+  }
+
+  const membersByTrip = validTrips.map(normalizeStoredTripMembers);
+  const placesByTrip = validTrips.map(normalizeStoredTripPlaces);
+  const userIds = [
+    ...new Set(membersByTrip.flat().map((member) => member.user_id).filter(Boolean)),
+  ];
+  const placeIds = placesByTrip.flat().map((tripPlace) => tripPlace.place_id);
+
+  const [profilesResult, places] = await Promise.all([
+    userIds.length
+      ? supabase.from('user_profile').select(PUBLIC_PROFILE_SELECT).in('id', userIds)
+      : Promise.resolve({ data: [] }),
+    getPlacesByIds(placeIds),
+  ]);
+
+  throwIfSupabaseError(profilesResult.error, 'Could not load trip members.');
+
+  const profileById = new Map(
+    (profilesResult.data || []).map((profile) => [profile.id, profile])
+  );
+  const placeById = new Map(places.map((place) => [String(place.id), place]));
+
+  return validTrips.map((trip, index) => {
+    const members = membersByTrip[index].map((member) => ({
+      ...member,
+      user: profileById.get(member.user_id) || null,
+    }));
+    const tripPlaces = placesByTrip[index].map((tripPlace) => ({
+      ...tripPlace,
+      place: placeById.get(String(tripPlace.place_id)) || null,
+    }));
+    const ownerMembership = members.find(
+      (member) => member.user_id === trip.owner_id && member.role === 'owner'
+    );
+
+    return {
+      ...trip,
+      role: ownerMembership ? 'owner' : trip.role,
+      members,
+      places: tripPlaces,
+      places_count: tripPlaces.length,
+      invited_users_count: members.filter((member) => member.role !== 'owner').length,
+    };
+  });
 }
 
 export async function createTrip(userId, payload) {

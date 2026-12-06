@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 import * as ExpoSplashScreen from 'expo-splash-screen';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
@@ -16,15 +17,19 @@ import AppSplashScreen from './src/screens/SplashScreen';
 
 ExpoSplashScreen.preventAutoHideAsync().catch(() => {});
 
-const SPLASH_DURATION_MS = 1000;
+// With cached data the app can open almost immediately; on a first launch we
+// wait for the network a little, but never longer than this.
+const MIN_SPLASH_MS = 450;
+const MAX_SPLASH_MS = 1800;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export default function App() {
-  const [appIsReady, setAppIsReady] = useState(false);
   const [bootstrapData, setBootstrapData] = useState(undefined);
+  const [isReady, setIsReady] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
-    ExpoSplashScreen.hideAsync().catch(() => {});
-
     const ErrorUtilsRef = global.ErrorUtils;
     const previousHandler = ErrorUtilsRef?.getGlobalHandler?.();
 
@@ -35,52 +40,78 @@ export default function App() {
       });
     }
 
-    const readyTimer = setTimeout(() => {
-      setAppIsReady(true);
-    }, SPLASH_DURATION_MS);
+    let isMounted = true;
+    const minDelay = wait(MIN_SPLASH_MS);
 
-    async function prepareData() {
-      try {
-        const cachedData = await readCachedApplicationData();
-
-        if (cachedData) {
-          setBootstrapData(cachedData);
-          warmApplicationImages(cachedData);
+    const preloadPromise = preloadApplicationData()
+      .then((result) => {
+        if (result?.usedCache && result?.error) {
+          logWarning('Using cached app data after preload error:', result.error?.message);
         }
 
-        const preloadResult = await preloadApplicationData();
-
-        if (preloadResult?.usedCache && preloadResult?.error) {
-          logWarning('Using cached app data after preload error:', preloadResult.error?.message);
+        if (isMounted) {
+          setBootstrapData(result?.data || null);
         }
-
-        setBootstrapData(preloadResult?.data || null);
-      } catch (error) {
+      })
+      .catch((error) => {
         logWarning('Splash prepare error:', error?.message);
-        setBootstrapData(null);
+      });
+
+    async function prepare() {
+      const cachedData = await readCachedApplicationData();
+
+      if (cachedData && isMounted) {
+        setBootstrapData((current) => current ?? cachedData);
+        warmApplicationImages(cachedData);
+      }
+
+      // Cached content is enough to open the app; fresh data replaces it
+      // in the background. Without a cache, wait briefly for the network.
+      await Promise.all([
+        minDelay,
+        cachedData ? null : Promise.race([preloadPromise, wait(MAX_SPLASH_MS)]),
+      ]);
+
+      if (isMounted) {
+        setIsReady(true);
       }
     }
 
-    prepareData();
+    prepare();
 
-    return () => clearTimeout(readyTimer);
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  if (!appIsReady) {
-    return <AppSplashScreen />;
-  }
+  // Hand over from the native splash once the identical JS splash is on screen.
+  const handleRootLayout = useCallback(() => {
+    ExpoSplashScreen.hideAsync().catch(() => {});
+  }, []);
+
+  const handleSplashFinish = useCallback(() => {
+    setShowSplash(false);
+  }, []);
 
   return (
-    <SafeAreaProvider initialMetrics={initialWindowMetrics} style={{ flex: 1 }}>
-      <AuthProvider>
-        <TranslationProvider>
-          <AppDataProvider initialData={bootstrapData}>
-            <NavigationContainer>
-              <RootNavigator />
-            </NavigationContainer>
-          </AppDataProvider>
-        </TranslationProvider>
-      </AuthProvider>
-    </SafeAreaProvider>
+    <View style={{ flex: 1 }} onLayout={handleRootLayout}>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics} style={{ flex: 1 }}>
+        {bootstrapData !== undefined || isReady ? (
+          <AuthProvider>
+            <TranslationProvider>
+              <AppDataProvider initialData={bootstrapData}>
+                <NavigationContainer>
+                  <RootNavigator />
+                </NavigationContainer>
+              </AppDataProvider>
+            </TranslationProvider>
+          </AuthProvider>
+        ) : null}
+      </SafeAreaProvider>
+
+      {showSplash ? (
+        <AppSplashScreen isReady={isReady} onFinish={handleSplashFinish} />
+      ) : null}
+    </View>
   );
 }

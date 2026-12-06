@@ -38,7 +38,6 @@ export default function TabNavigator() {
           borderTopRightRadius: 24,
           backgroundColor: '#FFFFFF',
           borderTopWidth: 0,
-          paddingTop: 6,
           boxShadow: '0 -4px 14px rgba(0,0,0,0.06)',
           elevation: 10,
         },

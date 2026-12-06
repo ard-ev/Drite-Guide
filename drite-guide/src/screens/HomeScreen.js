@@ -611,7 +611,7 @@ export default function HomeScreen({ route }) {
             </TouchableOpacity>
           </View>
 
-          {errorMessage ? (
+          {errorMessage && places.length === 0 ? (
             <View style={styles.noResultsCard}>
               <Text style={styles.noResultsText}>{errorMessage}</Text>
             </View>

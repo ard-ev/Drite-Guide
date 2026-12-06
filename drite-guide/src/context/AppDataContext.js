@@ -10,7 +10,10 @@ import React, {
 import { AppState } from 'react-native';
 
 import { supabase } from '../lib/supabase';
-import { refreshApplicationData } from '../services/appBootstrapService';
+import {
+  preloadApplicationData,
+  refreshApplicationData,
+} from '../services/appBootstrapService';
 import { getSupabaseErrorMessage } from '../services/supabaseService';
 import {
   normalizeCategory,
@@ -20,7 +23,8 @@ import {
 import { useAuth } from './AuthContext';
 
 const AppDataContext = createContext(null);
-const REALTIME_REFRESH_DELAY_MS = 250;
+const REALTIME_REFRESH_DELAY_MS = 800;
+const FOREGROUND_REFRESH_AFTER_MS = 5 * 60 * 1000;
 const REALTIME_TABLES = [
   'categories',
   'category_translations',
@@ -96,75 +100,63 @@ export function normalizeAppDataSnapshot(
 
 export function AppDataProvider({ children, initialData = undefined }) {
   const { currentLanguage } = useAuth();
-  const hasInitialData = initialData != null;
-  const initialSnapshot = useMemo(
-    () => normalizeAppDataSnapshot(initialData || {}, currentLanguage),
-    [initialData, currentLanguage]
-  );
-  const [categories, setCategories] = useState(initialSnapshot.categories);
-  const [cities, setCities] = useState(initialSnapshot.cities);
-  const [places, setPlaces] = useState(initialSnapshot.places);
-  const [isLoading, setIsLoading] = useState(!hasInitialData);
+  // Raw rows from Supabase; translations are applied in memory, so a language
+  // switch never needs a network round trip.
+  const [rawData, setRawData] = useState(initialData || null);
+  const [isLoading, setIsLoading] = useState(initialData == null);
   const [errorMessage, setErrorMessage] = useState('');
   const fetchPromiseRef = useRef(null);
+  const hasFetchedRef = useRef(false);
+
+  useEffect(() => {
+    if (initialData != null) {
+      setRawData(initialData);
+      setIsLoading(false);
+    }
+  }, [initialData]);
 
   const fetchAllData = useCallback(async () => {
     if (fetchPromiseRef.current) {
       return fetchPromiseRef.current;
     }
 
-    setIsLoading(true);
     setErrorMessage('');
 
-    fetchPromiseRef.current = (async () => {
-      const {
-        categories: categoriesResponse,
-        cities: citiesResponse,
-        places: placesResponse,
-      } = await refreshApplicationData();
-      const nextSnapshot = normalizeAppDataSnapshot(
-        {
-          categories: categoriesResponse,
-          cities: citiesResponse,
-          places: placesResponse,
-        },
-        currentLanguage
-      );
+    // The first load reuses the splash-screen preload instead of a second request.
+    const request = hasFetchedRef.current
+      ? refreshApplicationData()
+      : preloadApplicationData().then((result) => result?.data);
+    hasFetchedRef.current = true;
 
-      setCategories(nextSnapshot.categories);
-      setCities(nextSnapshot.cities);
-      setPlaces(nextSnapshot.places);
+    fetchPromiseRef.current = (async () => {
+      try {
+        const nextData = await request;
+
+        if (nextData) {
+          setRawData(nextData);
+        }
+      } catch (error) {
+        // Keep whatever is already on screen (cache or last good data).
+        setErrorMessage(
+          getSupabaseErrorMessage(error, 'Could not load data from Supabase.')
+        );
+      } finally {
+        fetchPromiseRef.current = null;
+        setIsLoading(false);
+      }
     })();
 
-    try {
-      await fetchPromiseRef.current;
-    } catch (error) {
-      setErrorMessage(
-        getSupabaseErrorMessage(error, 'Could not load data from Supabase.')
-      );
-      setCategories([]);
-      setCities([]);
-      setPlaces([]);
-    } finally {
-      fetchPromiseRef.current = null;
-      setIsLoading(false);
-    }
-  }, [currentLanguage]);
+    return fetchPromiseRef.current;
+  }, []);
 
   useEffect(() => {
     fetchAllData();
   }, [fetchAllData]);
 
-  useEffect(() => {
-    if (!hasInitialData) {
-      return;
-    }
-
-    setCategories(initialSnapshot.categories);
-    setCities(initialSnapshot.cities);
-    setPlaces(initialSnapshot.places);
-    setIsLoading(false);
-  }, [hasInitialData, initialSnapshot]);
+  const { categories, cities, places } = useMemo(
+    () => normalizeAppDataSnapshot(rawData || {}, currentLanguage),
+    [rawData, currentLanguage]
+  );
 
   useEffect(() => {
     let refreshTimer;
@@ -186,10 +178,20 @@ export function AppDataProvider({ children, initialData = undefined }) {
 
     channel.subscribe();
 
+    let lastBackgroundAt = 0;
     const appStateSubscription = AppState.addEventListener(
       'change',
       (nextState) => {
-        if (nextState === 'active') {
+        if (nextState === 'background') {
+          lastBackgroundAt = Date.now();
+        }
+
+        // Only refresh after a real break, not on every short app switch.
+        if (
+          nextState === 'active' &&
+          lastBackgroundAt &&
+          Date.now() - lastBackgroundAt > FOREGROUND_REFRESH_AFTER_MS
+        ) {
           scheduleRefresh();
         }
       }

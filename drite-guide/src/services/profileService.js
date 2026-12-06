@@ -135,6 +135,47 @@ export async function hydrateProfile(profile, currentUserId = null, authUser = n
   };
 }
 
+// List variant: two queries for the whole list instead of five per profile.
+// Lists only need the follower count and the current user's follow state.
+async function hydrateProfileList(profiles, currentUserId = null) {
+  const items = (profiles || []).filter((profile) => getProfileId(profile));
+  const ids = items.map(getProfileId);
+
+  if (ids.length === 0) {
+    return [];
+  }
+
+  const [followerRows, followingRows] = await Promise.all([
+    supabase.from('user_followers').select('following_id').in('following_id', ids),
+    currentUserId
+      ? supabase
+          .from('user_followers')
+          .select('following_id')
+          .eq('follower_id', currentUserId)
+          .in('following_id', ids)
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const followerCountById = new Map();
+  (followerRows.data || []).forEach(({ following_id: id }) => {
+    followerCountById.set(id, (followerCountById.get(id) || 0) + 1);
+  });
+  const followedIds = new Set(
+    (followingRows.data || []).map(({ following_id: id }) => id)
+  );
+
+  return items.map((profile) => {
+    const id = getProfileId(profile);
+
+    return {
+      ...profile,
+      id,
+      followers_count: followerCountById.get(id) || 0,
+      is_following: id !== currentUserId && followedIds.has(id),
+    };
+  });
+}
+
 export async function getProfileById(userId, currentUserId = null, authUser = null) {
   assertSupabaseConfigured();
 
@@ -341,9 +382,7 @@ export async function searchProfiles(query, currentUserId = null, limit = 8) {
 
   throwIfSupabaseError(error, 'Could not search profiles.');
 
-  return Promise.all(
-    (data || []).map((profile) => hydrateProfile(profile, currentUserId))
-  );
+  return hydrateProfileList(data, currentUserId);
 }
 
 export async function updateProfile(userId, updates) {
@@ -580,7 +619,5 @@ export async function getProfileConnections(username, listType, currentUserId = 
   );
   const orderedProfiles = targetIds.map((id) => profileById.get(id)).filter(Boolean);
 
-  return Promise.all(
-    orderedProfiles.map((item) => hydrateProfile(item, currentUserId))
-  );
+  return hydrateProfileList(orderedProfiles, currentUserId);
 }
