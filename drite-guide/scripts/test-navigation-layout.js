@@ -21,9 +21,50 @@ vm.runInNewContext(compile('src/navigation/tabBarLayout.js'), {
 });
 const navigatorSource = compile('src/navigation/TabNavigator.js');
 
+const deviceLayoutModule = { exports: {} };
+vm.runInNewContext(compile('src/hooks/useDeviceLayout.js'), {
+  module: deviceLayoutModule,
+  exports: deviceLayoutModule.exports,
+  require: (name) => {
+    if (name === 'react') return { useMemo: (fn) => fn() };
+    if (name === 'react-native') return { useWindowDimensions: () => ({ width: 390, height: 844 }) };
+    throw new Error(`Unexpected layout import: ${name}`);
+  },
+});
+const { getDeviceLayout, getGridColumns } = deviceLayoutModule.exports;
+
+// Menu bar position for real devices (window size in points / dp).
+const DEVICES = [
+  ['iPhone 16 Pro', 402, 874, 'bottom'],
+  ['iPhone 16 Pro Max', 440, 956, 'bottom'],
+  ['iPhone Duo folded (outer display)', 466, 678, 'right'],
+  ['iPhone Duo unfolded landscape', 890, 626, 'left'],
+  ['iPhone Duo unfolded portrait', 626, 890, 'bottom'],
+  ['iPad Air 11 portrait', 820, 1180, 'bottom'],
+  ['iPad Air 11 landscape', 1180, 820, 'left'],
+  ['iPad Pro 13 landscape', 1376, 1032, 'left'],
+  ['Android phone', 412, 915, 'bottom'],
+  ['Pixel Fold folded', 411, 797, 'bottom'],
+  ['Galaxy Z Fold unfolded portrait', 673, 841, 'bottom'],
+  ['Galaxy Z Fold unfolded landscape', 841, 673, 'left'],
+  ['Android tablet landscape', 1280, 800, 'left'],
+  ['Android tablet portrait', 800, 1280, 'bottom'],
+];
+for (const [device, width, height, expected] of DEVICES) {
+  const layout = getDeviceLayout(width, height);
+  assert.equal(layout.menuPosition, expected, `${device}: menu bar should be ${expected}`);
+  assert.equal(layout.contentWidth + layout.railWidth, width, `${device}: content and menu bar fill the width`);
+  assert.equal(layout.isWide, width >= 600, `${device}: wide flag`);
+}
+assert.equal(getDeviceLayout(890, 626).splitView, true, 'Unfolded landscape shows list and map side by side');
+assert.equal(getDeviceLayout(626, 890).splitView, false, 'Portrait keeps one column');
+assert.equal(getGridColumns(374), 2);
+assert.equal(getGridColumns(626), 3);
+assert.equal(getGridColumns(1100), 4);
+
 // Execute the actual navigator configuration with platform/inset fixtures.
 // This checks wiring and geometry; it is not a native Android renderer.
-function renderNavigator(platform, bottomInset) {
+function renderNavigator(platform, bottomInset, layout = getDeviceLayout(390, 844)) {
   const module = { exports: {} };
   const requireMock = (name) => {
     if (name === 'react') {
@@ -45,6 +86,8 @@ function renderNavigator(platform, bottomInset) {
     if (name === '../context/AuthContext') return { useAuth: () => ({ tripInvites: [] }) };
     if (name === '../theme/colors') return { primary: '#d51e1e' };
     if (name === './tabBarLayout') return layoutModule.exports;
+    if (name === './SideTabBar') return 'SideTabBar';
+    if (name === '../hooks/useDeviceLayout') return () => layout;
     if (/StackNavigator$/.test(name)) return () => null;
     throw new Error(`Unexpected navigator import: ${name}`);
   };
@@ -93,4 +136,21 @@ for (const platform of ['ios', 'web']) {
   }
 }
 
+for (const [width, height, side] of [[890, 626, 'left'], [466, 678, 'right']]) {
+  for (const platform of ['ios', 'android']) {
+    const { navigator } = renderNavigator(platform, 24, getDeviceLayout(width, height));
+    assert.equal(typeof navigator.props.tabBar, 'function', 'Side menu bar uses the custom rail');
+    const rail = navigator.props.tabBar({ state: {}, descriptors: {}, navigation: {} });
+    assert.equal(rail.props.side, side);
+    const options = navigator.props.screenOptions({ route: { name: 'Home' } });
+    assert.equal(options.tabBarPosition, side);
+  }
+}
+for (const platform of ['ios', 'android']) {
+  const { navigator } = renderNavigator(platform, 24, getDeviceLayout(820, 1180));
+  assert.equal(navigator.props.tabBar, undefined, 'Portrait tablets keep the standard bottom bar');
+  assert.equal(navigator.props.screenOptions({ route: { name: 'Home' } }).tabBarPosition, 'bottom');
+}
+
+console.log('PASS: menu bar position for phones, iPhone Duo, iPad, Android tablets and foldables');
 console.log('PASS: navigator configuration for all four tabs; Android gesture/three-button inset geometry; unchanged iOS/web menu');

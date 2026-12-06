@@ -21,16 +21,29 @@ ExpoSplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Phones stay in portrait. Tablets and foldables (shortest side >= 600dp) may
 // rotate and resize, as Google Play / Android 16 require for large screens.
+// Foldables switch between both while running (fold / unfold), so the policy
+// is applied again whenever the screen changes.
 const LARGE_SCREEN_MIN_DP = 600;
-if (Platform.OS !== 'web') {
-  const { width, height } = Dimensions.get('screen');
+let appliedOrientationPolicy = null;
 
-  if (Math.min(width, height) < LARGE_SCREEN_MIN_DP) {
-    ScreenOrientation.lockAsync(
-      ScreenOrientation.OrientationLock.PORTRAIT_UP
-    ).catch(() => {});
-  }
+function applyOrientationPolicy(screen) {
+  if (Platform.OS === 'web' || !screen) return;
+
+  const policy = Math.min(screen.width, screen.height) < LARGE_SCREEN_MIN_DP ? 'portrait' : 'free';
+
+  if (policy === appliedOrientationPolicy) return;
+  appliedOrientationPolicy = policy;
+
+  const request = policy === 'portrait'
+    ? ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)
+    : ScreenOrientation.unlockAsync();
+
+  request.catch(() => {
+    appliedOrientationPolicy = null;
+  });
 }
+
+applyOrientationPolicy(Dimensions.get('screen'));
 
 // With cached data the app can open almost immediately; on a first launch we
 // wait for the network a little, but never longer than this.
@@ -43,6 +56,14 @@ export default function App() {
   const [bootstrapData, setBootstrapData] = useState(undefined);
   const [isReady, setIsReady] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
+
+  useEffect(() => {
+    const subscription = Dimensions.addEventListener('change', ({ screen }) => {
+      applyOrientationPolicy(screen);
+    });
+
+    return () => subscription?.remove?.();
+  }, []);
 
   useEffect(() => {
     const ErrorUtilsRef = global.ErrorUtils;

@@ -424,6 +424,10 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
   },
   sheet: {
+    // Tablets and unfolded foldables: a centered sheet instead of a full-width one.
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     height: '92%',
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,

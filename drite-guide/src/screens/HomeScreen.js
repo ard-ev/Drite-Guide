@@ -27,9 +27,14 @@ import { getProfileByUsername, searchProfiles } from '../services/profileService
 import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
+import useDeviceLayout, { getGridColumns } from '../hooks/useDeviceLayout';
 
 const HERO_COUNT = 3;
 const SCREEN_HORIZONTAL_PADDING = 20;
+const HERO_GAP = 14;
+const CATEGORY_GAP = 14;
+// From this content width on, all hero cards are shown side by side.
+const HERO_ROW_MIN_WIDTH = 760;
 const VIDEO_HERO_INDEX = 1;
 const CATEGORY_PRIORITY = [
   'restaurants',
@@ -46,10 +51,36 @@ const CATEGORY_PRIORITY = [
 const HIDDEN_HOME_CATEGORY_KEYS = ['mosque', 'mosques', 'church', 'churches'];
 const CONTACT_PAGE_URL = 'https://driteguide.com/contact.html';
 
+// Carousel on phones; a plain row of cards on wide screens.
+function HeroContainer({ isRow, scrollRef, frameStyle, snapInterval, onScrollEnd, children }) {
+  if (isRow) {
+    return <>{children}</>;
+  }
+
+  return (
+    <ScrollView
+      ref={scrollRef}
+      style={frameStyle}
+      horizontal
+      pagingEnabled
+      snapToInterval={snapInterval || undefined}
+      showsHorizontalScrollIndicator={false}
+      decelerationRate="fast"
+      bounces={false}
+      onMomentumScrollEnd={onScrollEnd}
+      scrollEventThrottle={16}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 export default function HomeScreen({ route }) {
   const navigation = useNavigation();
   const isFocused = useIsFocused();
-  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
+  // Width next to the vertical menu bar on tablets and foldables.
+  const { contentWidth: windowWidth } = useDeviceLayout();
   const screenScrollRef = useRef(null);
   const heroScrollRef = useRef(null);
   const activeHeroIndexRef = useRef(0);
@@ -71,10 +102,24 @@ export default function HomeScreen({ route }) {
   const [cityResults, setCityResults] = useState([]);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const refreshKey = route?.params?.refreshKey;
-  const heroWidth = Math.max(windowWidth - SCREEN_HORIZONTAL_PADDING * 2, 0);
-  const baseHeroHeight = heroWidth < 250 ? 230 : heroWidth < 370 ? 218 : 206;
+  const availableWidth = Math.max(windowWidth - SCREEN_HORIZONTAL_PADDING * 2, 0);
+  // Wide screens show the three hero cards next to each other instead of a
+  // swipeable carousel.
+  const isHeroRow = availableWidth >= HERO_ROW_MIN_WIDTH;
+  const heroWidth = isHeroRow
+    ? Math.floor((availableWidth - HERO_GAP * (HERO_COUNT - 1)) / HERO_COUNT)
+    : availableWidth;
+  const baseHeroHeight = isHeroRow ? 250 : heroWidth < 250 ? 230 : heroWidth < 370 ? 218 : 206;
   const heroHeight = Math.round(baseHeroHeight * Math.max(1, fontScale));
   const heroFrameStyle = { width: heroWidth, height: heroHeight };
+  const categoryColumns = getGridColumns(windowWidth);
+  const categoryCardStyle = categoryColumns > 2
+    ? {
+        width: Math.floor(
+          (availableWidth - CATEGORY_GAP * (categoryColumns - 1)) / categoryColumns
+        ),
+      }
+    : null;
 
   const heroVideoPlayer = useVideoPlayer(
     require('../../assets/videos/albania-hero.mp4'),
@@ -88,28 +133,28 @@ export default function HomeScreen({ route }) {
   useEffect(() => {
     if (!heroVideoPlayer) return;
 
-    if (isFocused && activeHeroIndex === VIDEO_HERO_INDEX) {
+    if (isFocused && (isHeroRow || activeHeroIndex === VIDEO_HERO_INDEX)) {
       heroVideoPlayer.play();
     } else {
       heroVideoPlayer.pause();
     }
-  }, [heroVideoPlayer, isFocused, activeHeroIndex]);
+  }, [heroVideoPlayer, isFocused, activeHeroIndex, isHeroRow]);
 
   useEffect(() => {
     activeHeroIndexRef.current = activeHeroIndex;
   }, [activeHeroIndex]);
 
   useEffect(() => {
-    if (heroWidth <= 0) return;
+    if (heroWidth <= 0 || isHeroRow) return;
 
     heroScrollRef.current?.scrollTo({
       x: activeHeroIndexRef.current * heroWidth,
       animated: false,
     });
-  }, [heroWidth]);
+  }, [heroWidth, isHeroRow]);
 
   useEffect(() => {
-    if (hasSearched || heroWidth <= 0) return;
+    if (hasSearched || heroWidth <= 0 || isHeroRow) return;
 
     const interval = setInterval(() => {
       setActiveHeroIndex((currentIndex) => {
@@ -125,7 +170,7 @@ export default function HomeScreen({ route }) {
     }, 10000);
 
     return () => clearInterval(interval);
-  }, [hasSearched, heroWidth]);
+  }, [hasSearched, heroWidth, isHeroRow]);
 
   useEffect(() => {
     const keyboardShowEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -905,18 +950,19 @@ export default function HomeScreen({ route }) {
           ) : (
             <>
               <View style={styles.heroSection}>
-                <View style={[styles.heroViewport, heroFrameStyle]}>
-                  <ScrollView
-                    ref={heroScrollRef}
-                    style={heroFrameStyle}
-                    horizontal
-                    pagingEnabled
-                    snapToInterval={heroWidth || undefined}
-                    showsHorizontalScrollIndicator={false}
-                    decelerationRate="fast"
-                    bounces={false}
-                    onMomentumScrollEnd={handleHeroScrollEnd}
-                    scrollEventThrottle={16}
+                <View
+                  style={
+                    isHeroRow
+                      ? [styles.heroRow, { height: heroHeight }]
+                      : [styles.heroViewport, heroFrameStyle]
+                  }
+                >
+                  <HeroContainer
+                    isRow={isHeroRow}
+                    scrollRef={heroScrollRef}
+                    frameStyle={heroFrameStyle}
+                    snapInterval={heroWidth}
+                    onScrollEnd={handleHeroScrollEnd}
                   >
                     <View style={[styles.heroCard, heroFrameStyle]}>
                       <Text style={styles.heroEyebrow}>{t('home.heroEyebrow')}</Text>
@@ -969,9 +1015,10 @@ export default function HomeScreen({ route }) {
                         </View>
                       </TouchableOpacity>
                     </View>
-                  </ScrollView>
+                  </HeroContainer>
                 </View>
 
+                {isHeroRow ? null : (
                 <View style={styles.pagination}>
                   {Array.from({ length: HERO_COUNT }).map((_, index) => (
                     <View
@@ -984,16 +1031,17 @@ export default function HomeScreen({ route }) {
                     />
                   ))}
                 </View>
+                )}
               </View>
 
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('home.popularCategories')}</Text>
 
-                <View style={styles.categoryGrid}>
+                <View style={[styles.categoryGrid, categoryColumns > 2 && styles.categoryGridWide]}>
                   {categoryCards.map((category) => (
                     <TouchableOpacity
                       key={category.id}
-                      style={styles.categoryCard}
+                      style={[styles.categoryCard, categoryCardStyle]}
                       activeOpacity={0.85}
                       onPress={() => handleCategoryPress(category)}
                     >
@@ -1517,6 +1565,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+  },
+
+  categoryGridWide: {
+    justifyContent: 'flex-start',
+    columnGap: CATEGORY_GAP,
+  },
+
+  heroRow: {
+    flexDirection: 'row',
+    gap: HERO_GAP,
   },
 
   categoryCard: {

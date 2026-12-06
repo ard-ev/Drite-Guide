@@ -13,6 +13,8 @@ import colors from '../theme/colors';
 import { useTranslation } from '../context/TranslationContext';
 import { useAuth } from '../context/AuthContext';
 import { getTabBarLayout } from './tabBarLayout';
+import SideTabBar from './SideTabBar';
+import useDeviceLayout from '../hooks/useDeviceLayout';
 
 const Tab = createBottomTabNavigator();
 const TAB_ROOT_SCREENS = {
@@ -27,13 +29,19 @@ export default function TabNavigator() {
   const insets = useSafeAreaInsets();
   const { tripInvites } = useAuth();
   const pendingInviteCount = tripInvites?.length || 0;
+  // Bottom bar on phones and portrait tablets; vertical bar on the left for
+  // landscape tablets / unfolded foldables and on the right for folded ones.
+  const { menuPosition } = useDeviceLayout();
+  const isSideMenu = menuPosition === 'left' || menuPosition === 'right';
 
   return (
     <SafeAreaView edges={Platform.OS === 'android' ? ['left', 'right'] : []} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
     <Tab.Navigator
       safeAreaInsets={Platform.OS === 'android' ? { left: 0, right: 0 } : undefined}
+      tabBar={isSideMenu ? (props) => <SideTabBar {...props} side={menuPosition} /> : undefined}
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarPosition: isSideMenu ? menuPosition : 'bottom',
         tabBarShowLabel: true,
         tabBarStyle: {
           ...getTabBarLayout(Platform.OS, insets.bottom),

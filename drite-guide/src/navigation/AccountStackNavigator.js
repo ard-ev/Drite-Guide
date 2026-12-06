@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { withReadableWidth } from '../components/ReadableWidth';
 
 import AccountScreen from '../screens/AccountScreen';
 import LoginScreen from '../screens/LoginScreen';
@@ -18,6 +19,22 @@ import PlaceDetailScreen from '../screens/PlaceDetailScreen';
 
 const Stack = createNativeStackNavigator();
 
+// Tablets and unfolded foldables show these screens as a readable centered column.
+const ReadableAccountScreen = withReadableWidth(AccountScreen);
+const ReadableLoginScreen = withReadableWidth(LoginScreen);
+const ReadableSignupScreen = withReadableWidth(SignupScreen);
+const ReadableLanguageSettingScreen = withReadableWidth(LanguageSettingScreen);
+const ReadableNotificationSettingsScreen = withReadableWidth(NotificationSettingsScreen);
+const ReadablePrivacyPolicyScreen = withReadableWidth(PrivacyPolicyScreen);
+const ReadableTermsConditionsScreen = withReadableWidth(TermsConditionsScreen);
+const ReadableCookiePolicyScreen = withReadableWidth(CookiePolicyScreen);
+const ReadableLegalNoticeScreen = withReadableWidth(LegalNoticeScreen);
+const ReadableProfileScreen = withReadableWidth(ProfileScreen);
+const ReadableFollowersScreen = withReadableWidth(FollowersScreen);
+const ReadableTripsScreen = withReadableWidth(TripsScreen);
+const ReadableTripDetailScreen = withReadableWidth(TripDetailScreen);
+const ReadablePlaceDetailScreen = withReadableWidth(PlaceDetailScreen);
+
 export default function AccountStackNavigator() {
     return (
         <Stack.Navigator
@@ -26,39 +43,39 @@ export default function AccountStackNavigator() {
                 gestureEnabled: true,
             }}
         >
-            <Stack.Screen name="AccountMain" component={AccountScreen} />
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Signup" component={SignupScreen} />
+            <Stack.Screen name="AccountMain" component={ReadableAccountScreen} />
+            <Stack.Screen name="Login" component={ReadableLoginScreen} />
+            <Stack.Screen name="Signup" component={ReadableSignupScreen} />
             <Stack.Screen
                 name="LanguageSettings"
-                component={LanguageSettingScreen}
+                component={ReadableLanguageSettingScreen}
             />
             <Stack.Screen
                 name="NotificationsSettings"
-                component={NotificationSettingsScreen}
+                component={ReadableNotificationSettingsScreen}
             />
             <Stack.Screen
                 name="PrivacyPolicy"
-                component={PrivacyPolicyScreen}
+                component={ReadablePrivacyPolicyScreen}
             />
             <Stack.Screen
                 name="TermsConditions"
-                component={TermsConditionsScreen}
+                component={ReadableTermsConditionsScreen}
             />
             <Stack.Screen
                 name="CookiePolicy"
-                component={CookiePolicyScreen}
+                component={ReadableCookiePolicyScreen}
             />
             <Stack.Screen
                 name="LegalNotice"
-                component={LegalNoticeScreen}
+                component={ReadableLegalNoticeScreen}
             />
-            <Stack.Screen name="Profile" component={ProfileScreen} />
-            <Stack.Screen name="FollowersList" component={FollowersScreen} />
-            <Stack.Screen name="FollowingList" component={FollowersScreen} />
-            <Stack.Screen name="Trips" component={TripsScreen} />
-            <Stack.Screen name="TripDetails" component={TripDetailScreen} />
-            <Stack.Screen name="PlaceDetails" component={PlaceDetailScreen} />
+            <Stack.Screen name="Profile" component={ReadableProfileScreen} />
+            <Stack.Screen name="FollowersList" component={ReadableFollowersScreen} />
+            <Stack.Screen name="FollowingList" component={ReadableFollowersScreen} />
+            <Stack.Screen name="Trips" component={ReadableTripsScreen} />
+            <Stack.Screen name="TripDetails" component={ReadableTripDetailScreen} />
+            <Stack.Screen name="PlaceDetails" component={ReadablePlaceDetailScreen} />
         </Stack.Navigator>
     );
 }

@@ -26,6 +26,7 @@ import { useTranslation } from '../context/TranslationContext';
 import { logWarning } from '../utils/logger';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
+import useDeviceLayout from '../hooks/useDeviceLayout';
 
 const FALLBACK_REGION = {
     latitude: 41.3275,
@@ -195,6 +196,9 @@ export const calculateDistanceKm = (userLat, userLng, placeLat, placeLng) => {
 
 export default function ExploreScreen({ route }) {
     const insets = useSafeAreaInsets();
+    // Landscape tablets / unfolded foldables show the list and the map side by side.
+    const { splitView, contentWidth } = useDeviceLayout();
+    const splitListWidth = Math.round(Math.min(420, Math.max(340, contentWidth * 0.42)));
     const navigation = useNavigation();
     const screenScrollRef = useRef(null);
     const mapRef = useRef(null);
@@ -203,6 +207,7 @@ export default function ExploreScreen({ route }) {
     const { t, tc, language } = useTranslation();
 
     const [showMapExpanded, setShowMapExpanded] = useState(false);
+    const isMapVisible = showMapExpanded || splitView;
     const [userLocation, setUserLocation] = useState(null);
     const [selectedPlace, setSelectedPlace] = useState(null);
     const [showPlacePreview, setShowPlacePreview] = useState(false);
@@ -556,11 +561,11 @@ export default function ExploreScreen({ route }) {
     };
 
     useEffect(() => {
-        if (USE_WEB_MAP && showMapExpanded) {
+        if (USE_WEB_MAP && isMapVisible) {
             pushWebMapData();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [webMapPlacesJson, userLocation, showMapExpanded]);
+    }, [webMapPlacesJson, userLocation, isMapVisible]);
 
     const handleWebMapMessage = (event) => {
         let message = null;
@@ -747,66 +752,7 @@ export default function ExploreScreen({ route }) {
         ? getCategoryLabel(selectedPlace.categoryId, selectedPlace.categoryName, language)
         : t('common.place');
 
-    return (
-        <View style={styles.screen}>
-            <SafeAreaView edges={['top']} style={styles.safeArea}>
-                <StatusBar style="dark" />
-
-                <ScrollView
-                    ref={screenScrollRef}
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.content}
-                    refreshControl={
-                        <RefreshControl
-                            refreshing={isRefreshing}
-                            onRefresh={refreshApp}
-                            tintColor={colors.primary}
-                            colors={[colors.primary]}
-                        />
-                    }
-                >
-                    <View style={styles.headerRow}>
-                        <Text style={styles.title}>{t('explore.title')}</Text>
-
-                        <Ionicons name="map-outline" size={24} color="#222222" />
-                    </View>
-
-                    <TouchableOpacity
-                        style={styles.heroCard}
-                        activeOpacity={0.9}
-                        onPress={handleOpenMap}
-                    >
-                        <WebView
-                            source={{ html: previewHtml }}
-                            scrollEnabled={false}
-                            overScrollMode="never"
-                            style={styles.webViewMap}
-                        />
-
-                        <View style={styles.heroGradientOverlay} />
-                        <View style={styles.mapTextOverlay}>
-                            <View style={styles.heroBadge}>
-                                <Ionicons
-                                    name="map-outline"
-                                    size={16}
-                                    color={colors.white}
-                                />
-                                <Text style={styles.heroBadgeText}>{t('explore.interactiveMap')}</Text>
-                            </View>
-
-                            <Text style={styles.heroTitle}>{t('explore.heroTitle')}</Text>
-                            <Text style={styles.heroText}>
-                                {t('explore.heroText')}
-                            </Text>
-                        </View>
-                    </TouchableOpacity>
-
-                    <Modal
-                        visible={showMapExpanded}
-                        transparent={false}
-                        animationType="fade"
-                        onRequestClose={() => setShowMapExpanded(false)}
-                    >
+    const mapPanel = (
                         <View style={styles.expandedMapContainer}>
                             {USE_WEB_MAP ? (
                             <WebView
@@ -859,7 +805,7 @@ export default function ExploreScreen({ route }) {
                                 pointerEvents="box-none"
                                 style={[
                                     styles.mapOverlaySafeArea,
-                                    Platform.OS === 'android' && {
+                                    Platform.OS === 'android' && !splitView && {
                                         top: insets.top,
                                         bottom: insets.bottom,
                                         left: insets.left,
@@ -933,6 +879,7 @@ export default function ExploreScreen({ route }) {
                                     </View>
 
                                     <View style={styles.mapActionsColumn}>
+                                        {splitView ? null : (
                                         <Pressable
                                             style={styles.floatingActionButton}
                                             onPress={() => setShowMapExpanded(false)}
@@ -943,6 +890,7 @@ export default function ExploreScreen({ route }) {
                                                 color={colors.black}
                                             />
                                         </Pressable>
+                                        )}
 
                                         <Pressable
                                             style={styles.floatingActionButton}
@@ -1308,13 +1256,83 @@ export default function ExploreScreen({ route }) {
                                 </SafeAreaView>
                             </Modal>
                         </View>
-                    </Modal>
+    );
+
+    return (
+        <View style={styles.screen}>
+            <SafeAreaView edges={['top']} style={[styles.safeArea, splitView && styles.splitRow]}>
+                <StatusBar style="dark" />
+
+                <ScrollView
+                    ref={screenScrollRef}
+                    style={splitView ? [styles.splitList, { width: splitListWidth }] : undefined}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.content}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={isRefreshing}
+                            onRefresh={refreshApp}
+                            tintColor={colors.primary}
+                            colors={[colors.primary]}
+                        />
+                    }
+                >
+                    <View style={styles.headerRow}>
+                        <Text style={styles.title}>{t('explore.title')}</Text>
+
+                        <Ionicons name="map-outline" size={24} color="#222222" />
+                    </View>
+
+                    {splitView ? null : (
+                    <TouchableOpacity
+                        style={styles.heroCard}
+                        activeOpacity={0.9}
+                        onPress={handleOpenMap}
+                    >
+                        <WebView
+                            source={{ html: previewHtml }}
+                            scrollEnabled={false}
+                            overScrollMode="never"
+                            style={styles.webViewMap}
+                        />
+
+                        <View style={styles.heroGradientOverlay} />
+                        <View style={styles.mapTextOverlay}>
+                            <View style={styles.heroBadge}>
+                                <Ionicons
+                                    name="map-outline"
+                                    size={16}
+                                    color={colors.white}
+                                />
+                                <Text style={styles.heroBadgeText}>{t('explore.interactiveMap')}</Text>
+                            </View>
+
+                            <Text style={styles.heroTitle}>{t('explore.heroTitle')}</Text>
+                            <Text style={styles.heroText}>
+                                {t('explore.heroText')}
+                            </Text>
+                        </View>
+                    </TouchableOpacity>
+                    )}
 
                     <View style={styles.citiesSection}>
                         {visibleCities.map(renderCityCard)}
                     </View>
                 </ScrollView>
+
+                {splitView ? <View style={styles.splitMap}>{mapPanel}</View> : null}
             </SafeAreaView>
+
+            {splitView ? null : (
+                <Modal
+                    visible={showMapExpanded}
+                    transparent={false}
+                    animationType="fade"
+                    onRequestClose={() => setShowMapExpanded(false)}
+                >
+                    {mapPanel}
+                </Modal>
+            )}
         </View>
     );
 }
@@ -1495,6 +1513,22 @@ const styles = StyleSheet.create({
         backgroundColor: '#000',
     },
 
+    splitRow: {
+        flexDirection: 'row',
+    },
+
+    splitList: {
+        flexGrow: 0,
+        flexShrink: 0,
+        borderRightWidth: StyleSheet.hairlineWidth,
+        borderRightColor: '#E5E5E5',
+    },
+
+    splitMap: {
+        flex: 1,
+        overflow: 'hidden',
+    },
+
     expandedMapView: {
         flex: 1,
     },
@@ -1608,6 +1642,7 @@ const styles = StyleSheet.create({
         left: 16,
         right: 16,
         bottom: 24,
+        maxWidth: 520,
     },
 
     mapInfoCard: {
@@ -1661,6 +1696,11 @@ const styles = StyleSheet.create({
 
     filterSheetSafeArea: {
         backgroundColor: colors.white,
+        width: '100%',
+        maxWidth: 640,
+        alignSelf: 'center',
+        borderTopLeftRadius: 28,
+        borderTopRightRadius: 28,
     },
 
     filterSheet: {
@@ -1945,6 +1985,7 @@ const styles = StyleSheet.create({
         left: 16,
         right: 16,
         bottom: 24,
+        maxWidth: 520,
         backgroundColor: colors.white,
         borderRadius: 28,
         paddingHorizontal: 16,
