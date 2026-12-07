@@ -9,6 +9,7 @@ import RootNavigator from './src/navigation/RootNavigator';
 import { AuthProvider } from './src/context/AuthContext';
 import { AppDataProvider } from './src/context/AppDataContext';
 import { TranslationProvider } from './src/context/TranslationContext';
+import { NotificationsProvider } from './src/context/NotificationsContext';
 import {
   readCachedApplicationData,
   preloadApplicationData,
@@ -16,7 +17,9 @@ import {
 } from './src/services/appBootstrapService';
 import { logWarning } from './src/utils/logger';
 import AppSplashScreen from './src/screens/SplashScreen';
+import { installWebAlertPolyfill } from './src/utils/webAlertPolyfill';
 
+installWebAlertPolyfill();
 ExpoSplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Phones stay in portrait. Tablets and foldables (shortest side >= 600dp) may
@@ -136,9 +139,11 @@ export default function App() {
           <AuthProvider>
             <TranslationProvider>
               <AppDataProvider initialData={bootstrapData}>
-                <NavigationContainer ref={navigationRef}>
-                  <RootNavigator />
-                </NavigationContainer>
+                <NotificationsProvider>
+                  <NavigationContainer ref={navigationRef}>
+                    <RootNavigator />
+                  </NavigationContainer>
+                </NotificationsProvider>
               </AppDataProvider>
             </TranslationProvider>
           </AuthProvider>

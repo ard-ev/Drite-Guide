@@ -16,6 +16,7 @@ import FollowersScreen from '../screens/FollowersScreen';
 import TripsScreen from '../screens/TripsScreen';
 import TripDetailScreen from '../screens/TripDetailScreen';
 import PlaceDetailScreen from '../screens/PlaceDetailScreen';
+import NotificationsScreen from '../screens/NotificationsScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -34,6 +35,7 @@ const ReadableFollowersScreen = withReadableWidth(FollowersScreen);
 const ReadableTripsScreen = withReadableWidth(TripsScreen);
 const ReadableTripDetailScreen = withReadableWidth(TripDetailScreen);
 const ReadablePlaceDetailScreen = withReadableWidth(PlaceDetailScreen);
+const ReadableNotificationsScreen = withReadableWidth(NotificationsScreen);
 
 export default function AccountStackNavigator() {
     return (
@@ -76,6 +78,7 @@ export default function AccountStackNavigator() {
             <Stack.Screen name="Trips" component={ReadableTripsScreen} />
             <Stack.Screen name="TripDetails" component={ReadableTripDetailScreen} />
             <Stack.Screen name="PlaceDetails" component={ReadablePlaceDetailScreen} />
+            <Stack.Screen name="Notifications" component={ReadableNotificationsScreen} />
         </Stack.Navigator>
     );
 }

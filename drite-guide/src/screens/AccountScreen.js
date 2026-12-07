@@ -22,6 +22,7 @@ import colors from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { getProfileByUsername } from '../services/profileService';
 import { useTranslation } from '../context/TranslationContext';
+import { useNotifications } from '../context/NotificationsContext';
 import useAppRefresh from '../hooks/useAppRefresh';
 
 const CONNECTION_LONG_PRESS_DELAY = 450;
@@ -46,6 +47,7 @@ export default function AccountScreen({ route }) {
         currentLanguage,
     } = useAuth();
     const { t } = useTranslation();
+    const { unreadCount } = useNotifications();
     const savedPlaces = getSavedPlaces() || [];
     const trips = getTrips() || [];
     const [showProfilePictureModal, setShowProfilePictureModal] = useState(false);
@@ -370,7 +372,31 @@ export default function AccountScreen({ route }) {
                 >
                     <View style={styles.headerRow}>
                         <Text style={styles.title}>{t('account.title')}</Text>
-                        <Ionicons name="person-circle-outline" size={24} color="#222222" />
+                        <View style={styles.headerActions}>
+                            {isLoggedIn ? (
+                                <TouchableOpacity
+                                    style={styles.bellButton}
+                                    activeOpacity={0.8}
+                                    onPress={() => navigation.navigate('Notifications')}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={
+                                        unreadCount > 0
+                                            ? `${t('notifications.open')} (${unreadCount})`
+                                            : t('notifications.open')
+                                    }
+                                >
+                                    <Ionicons name="notifications-outline" size={23} color="#222222" />
+                                    {unreadCount > 0 ? (
+                                        <View style={styles.bellBadge}>
+                                            <Text style={styles.bellBadgeText}>
+                                                {unreadCount > 99 ? '99+' : unreadCount}
+                                            </Text>
+                                        </View>
+                                    ) : null}
+                                </TouchableOpacity>
+                            ) : null}
+                            <Ionicons name="person-circle-outline" size={24} color="#222222" />
+                        </View>
                     </View>
 
                     {!isLoggedIn ? (
@@ -627,6 +653,41 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginTop: 10,
         marginBottom: 20,
+    },
+
+    headerActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+
+    bellButton: {
+        width: 44,
+        height: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+
+    bellBadge: {
+        position: 'absolute',
+        top: 4,
+        right: 2,
+        minWidth: 18,
+        height: 18,
+        borderRadius: 9,
+        paddingHorizontal: 4,
+        backgroundColor: colors.primary,
+        borderWidth: 2,
+        borderColor: colors.gray,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+
+    bellBadgeText: {
+        color: '#FFFFFF',
+        fontSize: 10,
+        fontWeight: '800',
+        lineHeight: 12,
     },
 
     title: {

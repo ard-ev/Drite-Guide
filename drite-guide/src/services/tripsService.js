@@ -186,13 +186,10 @@ export async function hydrateTrip(trip) {
     hydrateTripPlaces(trip),
   ]);
 
-  const ownerMembership = members.find(
-    (member) => member.user_id === trip.owner_id && member.role === 'owner'
-  );
-
+  // The owner entry is always present, so it says nothing about the viewer:
+  // the viewer's role comes from annotateTripForUser or owner_id.
   return {
     ...trip,
-    role: ownerMembership ? 'owner' : trip.role,
     members,
     places,
     places_count: places.length,
@@ -314,13 +311,8 @@ async function hydrateTrips(trips) {
       ...tripPlace,
       place: placeById.get(String(tripPlace.place_id)) || null,
     }));
-    const ownerMembership = members.find(
-      (member) => member.user_id === trip.owner_id && member.role === 'owner'
-    );
-
     return {
       ...trip,
-      role: ownerMembership ? 'owner' : trip.role,
       members,
       places: tripPlaces,
       places_count: tripPlaces.length,
@@ -348,9 +340,11 @@ export async function createTrip(userId, payload) {
   return hydrateTrip(data);
 }
 
+// Owner and accepted members can edit; RLS and a trigger in the database
+// decide what each of them may change.
 export async function updateTrip(tripId, userId, payload) {
   assertSupabaseConfigured();
-  const profileId = await getAuthenticatedProfileId(userId);
+  await getAuthenticatedProfileId(userId);
 
   const { data, error } = await supabase
     .from('trips')
@@ -359,7 +353,6 @@ export async function updateTrip(tripId, userId, payload) {
       updated_at: new Date().toISOString(),
     })
     .eq('id', tripId)
-    .eq('owner_id', profileId)
     .select('*')
     .single();
 
@@ -382,13 +375,12 @@ export async function deleteTrip(tripId, userId) {
 
 export async function addPlaceToTrip(tripId, payload) {
   assertSupabaseConfigured();
-  const profileId = await getAuthenticatedProfileId();
+  await getAuthenticatedProfileId();
 
   const { data: trip, error: tripError } = await supabase
     .from('trips')
     .select('*')
     .eq('id', tripId)
-    .eq('owner_id', profileId)
     .single();
 
   throwIfSupabaseError(tripError, 'Could not add this place to the trip.');
@@ -423,7 +415,6 @@ export async function addPlaceToTrip(tripId, payload) {
       updated_at: now,
     })
     .eq('id', tripId)
-    .eq('owner_id', profileId)
     .select('places')
     .single();
 
@@ -438,13 +429,12 @@ export async function addPlaceToTrip(tripId, payload) {
 
 export async function updateTripPlace(tripId, tripPlaceId, payload) {
   assertSupabaseConfigured();
-  const profileId = await getAuthenticatedProfileId();
+  await getAuthenticatedProfileId();
 
   const { data: trip, error: tripError } = await supabase
     .from('trips')
     .select('*')
     .eq('id', tripId)
-    .eq('owner_id', profileId)
     .single();
 
   throwIfSupabaseError(tripError, 'Could not update this trip place.');
@@ -480,7 +470,6 @@ export async function updateTripPlace(tripId, tripPlaceId, payload) {
       updated_at: now,
     })
     .eq('id', tripId)
-    .eq('owner_id', profileId)
     .select('id')
     .single();
 
@@ -495,13 +484,12 @@ export async function updateTripPlace(tripId, tripPlaceId, payload) {
 
 export async function removeTripPlace(tripId, tripPlaceId) {
   assertSupabaseConfigured();
-  const profileId = await getAuthenticatedProfileId();
+  await getAuthenticatedProfileId();
 
   const { data: trip, error: tripError } = await supabase
     .from('trips')
     .select('*')
     .eq('id', tripId)
-    .eq('owner_id', profileId)
     .single();
 
   throwIfSupabaseError(tripError, 'Could not remove this place from the trip.');
@@ -522,7 +510,8 @@ export async function removeTripPlace(tripId, tripPlaceId) {
       updated_at: new Date().toISOString(),
     })
     .eq('id', tripId)
-    .eq('owner_id', profileId);
+    .select('id')
+    .single();
 
   throwIfSupabaseError(error, 'Could not remove this place from the trip.');
 }

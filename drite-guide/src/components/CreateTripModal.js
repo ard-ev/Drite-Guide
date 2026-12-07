@@ -117,11 +117,18 @@ export default function CreateTripModal({
     }
   }, [backdropOpacity, isMounted, sheetTranslateY, visible]);
 
+  // Fill the form once each time the sheet opens. The trip object can be
+  // replaced while the sheet is open (a reload in the background); that must
+  // not wipe what the user typed or the friends they picked.
+  const initialTripRef = useRef(initialTrip);
+  initialTripRef.current = initialTrip;
+
   useEffect(() => {
     if (!visible) {
       return;
     }
 
+    const initialTrip = initialTripRef.current;
     setTitle(initialTrip?.title || '');
     setDescription(initialTrip?.description || '');
     setStartDate(initialTrip?.start_date || '');
@@ -129,7 +136,7 @@ export default function CreateTripModal({
     setSharedNote(initialTrip?.shared_note || initialTrip?.sharedNote || '');
     setSelectedFriendIds(new Set());
     setDatePickerVisible(false);
-  }, [initialTrip, visible]);
+  }, [visible]);
 
   const closeWithAnimation = (result) => {
     Animated.parallel([

@@ -26,7 +26,7 @@ import { useTranslation } from '../context/TranslationContext';
 import { logWarning } from '../utils/logger';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
-import useDeviceLayout from '../hooks/useDeviceLayout';
+import useDeviceLayout, { getGridColumns } from '../hooks/useDeviceLayout';
 
 const FALLBACK_REGION = {
     latitude: 41.3275,
@@ -194,10 +194,12 @@ export const calculateDistanceKm = (userLat, userLng, placeLat, placeLng) => {
     return R * c;
 };
 
+const CITY_GRID_GAP = 14;
+
 export default function ExploreScreen({ route }) {
     const insets = useSafeAreaInsets();
     // Landscape tablets / unfolded foldables show the list and the map side by side.
-    const { splitView, contentWidth } = useDeviceLayout();
+    const { splitView, contentWidth, isWide } = useDeviceLayout();
     const splitListWidth = Math.round(Math.min(420, Math.max(340, contentWidth * 0.42)));
     const navigation = useNavigation();
     const screenScrollRef = useRef(null);
@@ -205,6 +207,14 @@ export default function ExploreScreen({ route }) {
     const webMapRef = useRef(null);
     const { places, cities, categories, refreshData } = useAppData();
     const { t, tc, language } = useTranslation();
+
+    // Tablets and unfolded foldables show the cities as a card grid, like the
+    // categories on Home; phones keep the big full-width city cards.
+    const [citiesWidth, setCitiesWidth] = useState(0);
+    const cityColumns = isWide && citiesWidth > 0 ? getGridColumns(citiesWidth) : 1;
+    const cityGridCardStyle = cityColumns > 1
+        ? { width: Math.floor((citiesWidth - CITY_GRID_GAP * (cityColumns - 1)) / cityColumns) }
+        : null;
 
     const [showMapExpanded, setShowMapExpanded] = useState(false);
     const isMapVisible = showMapExpanded || splitView;
@@ -654,6 +664,27 @@ export default function ExploreScreen({ route }) {
 
     const renderCityCard = (city) => {
         const placesCount = getPlacesCount(city?.id);
+
+        if (cityGridCardStyle) {
+            return (
+                <TouchableOpacity
+                    key={city?.id || city?.legacyId || city?.name}
+                    style={[styles.cityGridCard, cityGridCardStyle]}
+                    activeOpacity={0.85}
+                    onPress={() => handleCityPress(city?.id)}
+                >
+                    <FastImage
+                        source={getImageSource(city.image)}
+                        style={styles.cityGridImage}
+                        resizeMode="cover"
+                    />
+                    <View style={styles.cityGridContent}>
+                        <Text style={styles.cityGridName} numberOfLines={1}>{city.name}</Text>
+                        <Text style={styles.cityGridPlaces}>{tc('common.countPlaces', placesCount)}</Text>
+                    </View>
+                </TouchableOpacity>
+            );
+        }
 
         return (
             <TouchableOpacity
@@ -1315,7 +1346,10 @@ export default function ExploreScreen({ route }) {
                     </TouchableOpacity>
                     )}
 
-                    <View style={styles.citiesSection}>
+                    <View
+                        style={[styles.citiesSection, cityGridCardStyle && styles.citiesGrid]}
+                        onLayout={(event) => setCitiesWidth(Math.floor(event.nativeEvent.layout.width))}
+                    >
                         {visibleCities.map(renderCityCard)}
                     </View>
                 </ScrollView>
@@ -1450,6 +1484,42 @@ const styles = StyleSheet.create({
 
     citiesSection: {
         gap: 16,
+    },
+
+    citiesGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: CITY_GRID_GAP,
+    },
+
+    cityGridCard: {
+        backgroundColor: colors.white,
+        borderRadius: 20,
+        overflow: 'hidden',
+        boxShadow: '0 6px 14px rgba(0,0,0,0.05)',
+        elevation: 3,
+    },
+
+    cityGridImage: {
+        width: '100%',
+        height: 135,
+        backgroundColor: '#E5E7EB',
+    },
+
+    cityGridContent: {
+        padding: 16,
+    },
+
+    cityGridName: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: '#222222',
+        marginBottom: 4,
+    },
+
+    cityGridPlaces: {
+        fontSize: 13,
+        color: '#6B7280',
     },
 
     cityCard: {

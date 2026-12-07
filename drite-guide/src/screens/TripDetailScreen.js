@@ -64,7 +64,17 @@ export default function TripDetailScreen({ route }) {
   const [isSavingSharedNote, setIsSavingSharedNote] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const scrollRef = useRef(null);
+  const sharedNoteCardY = useRef(0);
   const sharedNoteInputY = useRef(0);
+  const isEditingSharedNoteRef = useRef(false);
+  isEditingSharedNoteRef.current = isEditingSharedNote;
+
+  // getTrip gets a new identity whenever the trips list in AuthContext
+  // changes, and getTrip itself updates that list. Reading it through a ref
+  // keeps loadTrip stable; otherwise the focus effect reloaded the trip in an
+  // endless loop and reset the edit form (typed text, selected friends).
+  const getTripRef = useRef(getTrip);
+  getTripRef.current = getTrip;
 
   const loadTrip = useCallback(async () => {
     if (!isLoggedIn || !tripId) {
@@ -73,7 +83,7 @@ export default function TripDetailScreen({ route }) {
     }
 
     setIsLoading(true);
-    const result = await getTrip(tripId);
+    const result = await getTripRef.current(tripId);
     setIsLoading(false);
 
     if (!result.success) {
@@ -82,7 +92,7 @@ export default function TripDetailScreen({ route }) {
     }
 
     setTrip(result.trip);
-  }, [getTrip, isLoggedIn, tripId]);
+  }, [isLoggedIn, tripId]);
   const { isRefreshing, refreshApp } = useAppRefresh(loadTrip);
 
   useFocusEffect(
@@ -97,6 +107,12 @@ export default function TripDetailScreen({ route }) {
 
     const showSubscription = Keyboard.addListener(keyboardShowEvent, (event) => {
       setKeyboardHeight(event.endCoordinates?.height || 0);
+
+      // Once the keyboard is up (and the extra bottom space exists), bring
+      // the note field into view so the user sees what they type.
+      if (isEditingSharedNoteRef.current) {
+        scrollToSharedNoteInput();
+      }
     });
     const hideSubscription = Keyboard.addListener(keyboardHideEvent, () => {
       setKeyboardHeight(0);
@@ -108,14 +124,15 @@ export default function TripDetailScreen({ route }) {
     };
   }, []);
 
-  const isOwner =
-    trip?.ownerId === currentUser?.id ||
-    trip?.owner_id === currentUser?.id ||
-    trip?.role === 'owner';
+  const tripOwnerId = trip?.ownerId || trip?.owner_id;
+  const isOwner = tripOwnerId
+    ? String(tripOwnerId) === String(currentUser?.id)
+    : trip?.role === 'owner';
   const currentMember = (trip?.members || []).find(
     (member) => (member.userId || member.user_id) === currentUser?.id
   );
-  const canEditSharedNote = isOwner || currentMember?.status === 'accepted';
+  // Owner and everyone who accepted the invite plan the trip together.
+  const canEditTrip = isOwner || currentMember?.status === 'accepted';
   const isPendingInvite = !isOwner && currentMember?.status === 'invited';
   const companions = (trip?.members || []).filter(Boolean);
 
@@ -199,14 +216,16 @@ export default function TripDetailScreen({ route }) {
     setIsEditingSharedNote(false);
   };
 
-  const scrollToSharedNoteInput = () => {
-    window.setTimeout(() => {
+  // The input's onLayout y is relative to its card, so add the card's y in
+  // the scroll content to get where the field really is.
+  function scrollToSharedNoteInput() {
+    setTimeout(() => {
       scrollRef.current?.scrollTo({
-        y: Math.max(sharedNoteInputY.current - 84, 0),
+        y: Math.max(sharedNoteCardY.current + sharedNoteInputY.current - 84, 0),
         animated: true,
       });
-    }, 120);
-  };
+    }, 250);
+  }
 
   const handleUpdateTripPlace = async (payload) => {
     const result = await updateTripPlace(trip.id, editingTripPlace.id, payload);
@@ -421,10 +440,10 @@ export default function TripDetailScreen({ route }) {
             <Text style={styles.headerTitle}>Trip Details</Text>
             <TouchableOpacity
               style={styles.iconButton}
-              onPress={() => (isOwner ? setEditTripVisible(true) : null)}
-              disabled={!isOwner}
+              onPress={() => (canEditTrip ? setEditTripVisible(true) : null)}
+              disabled={!canEditTrip}
             >
-              <Ionicons name="create-outline" size={21} color={isOwner ? colors.primary : '#C7C7CC'} />
+              <Ionicons name="create-outline" size={21} color={canEditTrip ? colors.primary : '#C7C7CC'} />
             </TouchableOpacity>
           </View>
 
@@ -441,7 +460,7 @@ export default function TripDetailScreen({ route }) {
             ) : null}
 
             <View style={styles.actionRow}>
-              {isOwner ? (
+              {canEditTrip ? (
                 <TouchableOpacity
                   style={styles.actionButton}
                   activeOpacity={0.88}
@@ -542,13 +561,18 @@ export default function TripDetailScreen({ route }) {
             })}
           </View>
 
-          <View style={styles.card}>
+          <View
+            style={styles.card}
+            onLayout={(event) => {
+              sharedNoteCardY.current = event.nativeEvent.layout.y;
+            }}
+          >
             <View style={styles.sectionHeader}>
               <View style={styles.sectionTitleRow}>
                 <Ionicons name="document-text-outline" size={20} color={colors.primary} />
                 <Text style={styles.sectionTitle}>Shared Note</Text>
               </View>
-              {canEditSharedNote ? (
+              {canEditTrip ? (
                 <TouchableOpacity
                   style={styles.noteEditButton}
                   activeOpacity={0.86}
@@ -578,6 +602,8 @@ export default function TripDetailScreen({ route }) {
                   }}
                   placeholder="Add notes everyone can see."
                   placeholderTextColor="#A1A1AA"
+                  autoFocus
+                  scrollEnabled
                   multiline
                   textAlignVertical="top"
                 />
@@ -638,6 +664,7 @@ export default function TripDetailScreen({ route }) {
                         <Text style={styles.placeNote}>{tripPlace.note}</Text>
                       ) : null}
 
+                      {canEditTrip ? (
                       <View style={styles.placeActionRow}>
                         <TouchableOpacity
                           style={styles.placeActionButton}
@@ -657,6 +684,7 @@ export default function TripDetailScreen({ route }) {
                           <Text style={styles.placeActionText}>Remove</Text>
                         </TouchableOpacity>
                       </View>
+                      ) : null}
                     </View>
                   </View>
                 );
@@ -669,6 +697,7 @@ export default function TripDetailScreen({ route }) {
         <CreateTripModal
           visible={editTripVisible}
           initialTrip={trip}
+          canInviteFriends={isOwner}
           onClose={handleEditTripClose}
           onSave={handleSaveTrip}
         />
@@ -934,6 +963,7 @@ const styles = StyleSheet.create({
   },
   sharedNoteInput: {
     minHeight: 120,
+    maxHeight: 220,
     backgroundColor: '#F9FAFB',
     borderRadius: 16,
     borderWidth: 1,
