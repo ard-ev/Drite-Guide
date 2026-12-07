@@ -19,6 +19,10 @@ import { useTranslation } from '../context/TranslationContext';
 import { useAuth } from '../context/AuthContext';
 import { safeGetItem, safeSetItem } from '../utils/storage';
 import { logWarning } from '../utils/logger';
+import {
+    registerForPushNotifications,
+    unregisterPushNotifications,
+} from '../services/pushNotifications';
 import useAppRefresh from '../hooks/useAppRefresh';
 
 const NOTIFICATION_SETTINGS_STORAGE_KEY = '@drite_guide_notification_settings';
@@ -127,6 +131,15 @@ export default function NotificationSettingsScreen() {
             await safeSetItem(userStorageKey, JSON.stringify(nextSettings));
         } catch (error) {
             logWarning('Could not save notification settings:', error?.message);
+        }
+
+        // The push switch really turns this device's push messages on or off.
+        if (settingKey === 'pushNotifications' && currentUser) {
+            if (value) {
+                registerForPushNotifications();
+            } else {
+                unregisterPushNotifications();
+            }
         }
     };
 

@@ -83,6 +83,32 @@ async function countRows(tableName, columnName, value) {
   return count || 0;
 }
 
+// Saved and trip numbers come from a database function, because the rows
+// themselves are private (trips) or only visible to followers (saved places).
+// Falls back to counting the visible rows if the function is not there yet.
+async function getProfileStats(profileId) {
+  if (!profileId) {
+    return { savedPlacesCount: 0, tripsCount: 0 };
+  }
+
+  const { data, error } = await supabase.rpc('get_profile_stats', { target_user: profileId });
+  const row = Array.isArray(data) ? data[0] : data;
+
+  if (!error && row) {
+    return {
+      savedPlacesCount: Number(row.saved_places_count) || 0,
+      tripsCount: Number(row.trips_count) || 0,
+    };
+  }
+
+  const [savedPlacesCount, tripsCount] = await Promise.all([
+    countRows('saved_places', 'user_id', profileId),
+    countRows('trips', 'owner_id', profileId),
+  ]);
+
+  return { savedPlacesCount, tripsCount };
+}
+
 async function isFollowingProfile(currentUserId, targetUserId) {
   if (!currentUserId || !targetUserId || currentUserId === targetUserId) {
     return false;
@@ -111,14 +137,12 @@ export async function hydrateProfile(profile, currentUserId = null, authUser = n
   const [
     followersCount,
     followingCount,
-    savedPlacesCount,
-    tripsCount,
+    { savedPlacesCount, tripsCount },
     isFollowing,
   ] = await Promise.all([
     countRows('user_followers', 'following_id', profileId),
     countRows('user_followers', 'follower_id', profileId),
-    countRows('saved_places', 'user_id', profileId),
-    countRows('trips', 'owner_id', profileId),
+    getProfileStats(profileId),
     isFollowingProfile(currentUserId, profileId),
   ]);
 

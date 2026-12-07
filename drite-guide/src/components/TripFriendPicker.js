@@ -14,7 +14,7 @@ export function getProfileDisplayName(profile) {
 
 // Lists the people the user can invite to a trip (mutual followers) and lets
 // the user pick who to invite. People already on the trip show their status.
-export default function TripFriendPicker({ visible, existingMembers = [], selectedIds, onToggle }) {
+export default function TripFriendPicker({ visible, existingMembers = [], selectedIds, onToggle, onSetSelection }) {
   const { getTripInviteCandidates } = useAuth();
   const { t } = useTranslation();
   const [candidates, setCandidates] = useState([]);
@@ -49,11 +49,37 @@ export default function TripFriendPicker({ visible, existingMembers = [], select
       .map((member) => [String(member.userId || member.user_id), member.status])
   );
 
+  // Everyone who can still be invited (not already on the trip).
+  const invitableIds = candidates
+    .map((profile) => String(profile.id))
+    .filter((id) => !memberStatusById.has(id));
+  const allSelected =
+    invitableIds.length > 0 && invitableIds.every((id) => selectedIds.has(id));
+
+  const handleToggleAll = () => {
+    if (!onSetSelection) return;
+    onSetSelection(allSelected ? new Set() : new Set(invitableIds));
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
         <Ionicons name="people-outline" size={18} color={colors.primary} />
         <Text style={styles.title}>{t('tripInvites.inviteFriends')}</Text>
+        {onSetSelection && invitableIds.length > 1 ? (
+          <TouchableOpacity
+            style={styles.selectAllButton}
+            onPress={handleToggleAll}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+          >
+            <Text style={styles.selectAllText}>
+              {allSelected
+                ? t('tripInvites.deselectAll')
+                : `${t('tripInvites.selectAll')} (${invitableIds.length})`}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
       <Text style={styles.hint}>{t('tripInvites.inviteFriendsHint')}</Text>
 
@@ -117,9 +143,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
+    flex: 1,
     fontSize: 13,
     fontWeight: '700',
     color: '#222222',
+  },
+  selectAllButton: {
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#FDECEC',
+  },
+  selectAllText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
   },
   hint: {
     marginTop: 4,

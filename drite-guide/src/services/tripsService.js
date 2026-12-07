@@ -624,6 +624,67 @@ export async function inviteUserToTrip(tripId, targetUserId, invitedByUserId) {
   };
 }
 
+// Invites several people in one write, so every selected person is added at
+// once instead of one read-modify-write per person.
+export async function inviteUsersToTrip(tripId, targetUserIds, invitedByUserId) {
+  assertSupabaseConfigured();
+  const profileId = await getAuthenticatedProfileId(invitedByUserId);
+  const requestedIds = [...new Set((targetUserIds || []).map(String).filter(Boolean))];
+
+  if (requestedIds.length === 0) {
+    return [];
+  }
+
+  const [{ data: targetProfiles, error: targetError }, { data: trip, error: tripError }] =
+    await Promise.all([
+      supabase.from('user_profile').select(PUBLIC_PROFILE_SELECT).in('id', requestedIds),
+      supabase.from('trips').select('*').eq('id', tripId).eq('owner_id', profileId).single(),
+    ]);
+
+  throwIfSupabaseError(targetError, 'Could not invite these users.');
+  throwIfSupabaseError(tripError, 'Could not invite these users.');
+
+  const currentMembers = normalizeStoredTripMembers(trip);
+  const existingIds = new Set(currentMembers.map((member) => String(member.user_id)));
+  const now = new Date().toISOString();
+  const newMembers = (targetProfiles || [])
+    .filter((profile) =>
+      profile?.id &&
+      String(profile.id) !== String(trip.owner_id) &&
+      !existingIds.has(String(profile.id))
+    )
+    .map((profile) => ({
+      id: createTripMemberId(),
+      trip_id: tripId,
+      user_id: profile.id,
+      role: 'member',
+      status: 'invited',
+      invited_by_user_id: profileId,
+      created_at: now,
+      updated_at: now,
+    }));
+
+  if (newMembers.length === 0) {
+    return [];
+  }
+
+  const { error } = await supabase
+    .from('trips')
+    .update({
+      members: [...currentMembers, ...newMembers],
+      updated_at: now,
+    })
+    .eq('id', tripId)
+    .eq('owner_id', profileId)
+    .select('id')
+    .single();
+
+  throwIfSupabaseError(error, 'Could not invite these users.');
+
+  const profileById = new Map((targetProfiles || []).map((profile) => [String(profile.id), profile]));
+  return newMembers.map((member) => ({ ...member, user: profileById.get(String(member.user_id)) }));
+}
+
 export async function acceptTripInvite(tripId, userId) {
   assertSupabaseConfigured();
   await getAuthenticatedProfileId(userId);

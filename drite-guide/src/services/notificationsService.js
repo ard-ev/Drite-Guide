@@ -59,6 +59,17 @@ export async function markNotificationsRead(ids) {
   throwIfSupabaseError(error, 'Could not update notifications.');
 }
 
+export async function markNotificationUnread(id) {
+  assertSupabaseConfigured();
+
+  const { error } = await supabase
+    .from('notifications')
+    .update({ read_at: null })
+    .eq('id', id);
+
+  throwIfSupabaseError(error, 'Could not update notifications.');
+}
+
 export async function deleteNotification(id) {
   assertSupabaseConfigured();
 

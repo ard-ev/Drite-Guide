@@ -170,7 +170,7 @@ export async function clearInvalidAuthSession() {
     await supabase.auth.signOut({ scope: 'local' });
   } catch (_error) {
     try {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: 'local' });
     } catch (_signOutError) {
       // Best-effort cleanup only.
     }
@@ -365,7 +365,7 @@ export async function signIn(identifier, password) {
   const email = normalizeEmail(data?.user?.email || (isEmailLogin ? trimmedIdentifier : ''));
 
   if (!data?.user?.email_confirmed_at) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
 
     const emailNotVerifiedError = createEmailNotVerifiedError();
     emailNotVerifiedError.verificationEmail = data?.user?.email || email;
@@ -512,7 +512,7 @@ export async function signUp({
   }
 
   if (session && !emailIsVerified) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
   }
 
   return {
@@ -522,10 +522,12 @@ export async function signUp({
   };
 }
 
+// Logs out on this device only. Supabase's default ('global') would end the
+// account's sessions on every phone, tablet and browser at once.
 export async function signOut() {
   assertSupabaseConfigured();
 
-  const { error } = await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
 
   throwIfSupabaseError(error, 'Logout failed.');
 }

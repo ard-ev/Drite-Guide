@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 
 import ProfileAvatar from '../components/ProfileAvatar';
 import { getProfileDisplayName } from '../components/TripFriendPicker';
@@ -22,13 +22,13 @@ import { useTranslation } from '../context/TranslationContext';
 import colors from '../theme/colors';
 
 const MESSAGE_KEY_BY_TYPE = {
-  trip_invite: 'notifications.tripInvite',
-  trip_invite_accepted: 'notifications.tripInviteAccepted',
-  trip_invite_declined: 'notifications.tripInviteDeclined',
-  trip_invite_cancelled: 'notifications.tripInviteCancelled',
-  trip_member_left: 'notifications.tripMemberLeft',
-  trip_member_removed: 'notifications.tripMemberRemoved',
-  new_follower: 'notifications.newFollower',
+  trip_invite: 'notificationInbox.tripInvite',
+  trip_invite_accepted: 'notificationInbox.tripInviteAccepted',
+  trip_invite_declined: 'notificationInbox.tripInviteDeclined',
+  trip_invite_cancelled: 'notificationInbox.tripInviteCancelled',
+  trip_member_left: 'notificationInbox.tripMemberLeft',
+  trip_member_removed: 'notificationInbox.tripMemberRemoved',
+  new_follower: 'notificationInbox.newFollower',
 };
 
 const ICON_BY_TYPE = {
@@ -47,13 +47,13 @@ const OPENS_TRIP = new Set(['trip_invite', 'trip_invite_accepted', 'trip_invite_
 function getTimeAgo(createdAt, t) {
   const minutes = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000);
 
-  if (!Number.isFinite(minutes) || minutes < 1) return t('notifications.justNow');
-  if (minutes < 60) return t('notifications.minutesAgo', { count: minutes });
+  if (!Number.isFinite(minutes) || minutes < 1) return t('notificationInbox.justNow');
+  if (minutes < 60) return t('notificationInbox.minutesAgo', { count: minutes });
 
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return t('notifications.hoursAgo', { count: hours });
+  if (hours < 24) return t('notificationInbox.hoursAgo', { count: hours });
 
-  return t('notifications.daysAgo', { count: Math.floor(hours / 24) });
+  return t('notificationInbox.daysAgo', { count: Math.floor(hours / 24) });
 }
 
 export default function NotificationsScreen() {
@@ -64,32 +64,13 @@ export default function NotificationsScreen() {
     notifications,
     isLoading,
     refreshNotifications,
+    unreadCount,
     markAllRead,
+    setNotificationRead,
     removeNotification,
   } = useNotifications();
   const [respondingTripId, setRespondingTripId] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  // Unread items keep their highlight while the screen is open, even though
-  // they are marked read in the database as soon as the user sees them.
-  const [highlightIds, setHighlightIds] = useState(() => new Set());
-  const markAllReadRef = useRef(markAllRead);
-  markAllReadRef.current = markAllRead;
-  const notificationsRef = useRef(notifications);
-  notificationsRef.current = notifications;
-
-  useFocusEffect(
-    useCallback(() => {
-      setHighlightIds(
-        new Set(notificationsRef.current.filter((item) => !item.read_at).map((item) => item.id))
-      );
-      markAllReadRef.current();
-
-      return () => {
-        markAllReadRef.current();
-      };
-    }, [])
-  );
-
   const pendingInviteIds = new Set(getTripInvites().map((trip) => String(trip.id)));
   const acceptedTripIds = new Set(getTrips().map((trip) => String(trip.id)));
 
@@ -119,7 +100,13 @@ export default function NotificationsScreen() {
     }
   };
 
+  // A notification stays unread until the user opens it, ticks it, or uses
+  // "mark all as read" in the header.
   const handleOpen = (item) => {
+    if (!item.read_at) {
+      setNotificationRead(item.id, true);
+    }
+
     if (item.type === 'new_follower' && item.actor?.username) {
       navigation.navigate('Profile', { username: item.actor.username, profile: item.actor });
       return;
@@ -137,10 +124,10 @@ export default function NotificationsScreen() {
   };
 
   const handleLongPress = (item) => {
-    Alert.alert(t('notifications.delete'), '', [
-      { text: t('notifications.cancel'), style: 'cancel' },
+    Alert.alert(t('notificationInbox.delete'), '', [
+      { text: t('notificationInbox.cancel'), style: 'cancel' },
       {
-        text: t('notifications.delete'),
+        text: t('notificationInbox.delete'),
         style: 'destructive',
         onPress: () => removeNotification(item.id),
       },
@@ -181,7 +168,7 @@ export default function NotificationsScreen() {
 
     return (
       <Text style={styles.stateText}>
-        {acceptedTripIds.has(tripId) ? t('notifications.accepted') : t('notifications.noLongerOpen')}
+        {acceptedTripIds.has(tripId) ? t('notificationInbox.accepted') : t('notificationInbox.noLongerOpen')}
       </Text>
     );
   };
@@ -210,13 +197,20 @@ export default function NotificationsScreen() {
             >
               <Ionicons name="chevron-back" size={22} color="#222222" />
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>{t('notifications.title')}</Text>
+            <Text style={styles.headerTitle}>{t('notificationInbox.title')}</Text>
             <TouchableOpacity
-              style={styles.iconButton}
+              style={[styles.iconButton, unreadCount === 0 && styles.iconButtonDisabled]}
               onPress={markAllRead}
-              accessibilityLabel={t('notifications.markAllRead')}
+              disabled={unreadCount === 0}
+              accessibilityRole="button"
+              accessibilityLabel={t('notificationInbox.markAllRead')}
+              accessibilityState={{ disabled: unreadCount === 0 }}
             >
-              <Ionicons name="checkmark-done-outline" size={21} color={colors.primary} />
+              <Ionicons
+                name="checkmark-done-outline"
+                size={21}
+                color={unreadCount === 0 ? '#A1A1AA' : colors.primary}
+              />
             </TouchableOpacity>
           </View>
 
@@ -229,23 +223,23 @@ export default function NotificationsScreen() {
           {!isLoading && notifications.length === 0 ? (
             <View style={styles.emptyCard}>
               <Ionicons name="notifications-outline" size={48} color="#A1A1AA" />
-              <Text style={styles.emptyTitle}>{t('notifications.empty')}</Text>
-              <Text style={styles.emptyText}>{t('notifications.emptyHint')}</Text>
+              <Text style={styles.emptyTitle}>{t('notificationInbox.empty')}</Text>
+              <Text style={styles.emptyText}>{t('notificationInbox.emptyHint')}</Text>
             </View>
           ) : null}
 
           {notifications.map((item) => {
             const name = getProfileDisplayName(item.actor) || t('tripInvites.someone');
-            const message = t(MESSAGE_KEY_BY_TYPE[item.type] || 'notifications.title', {
+            const message = t(MESSAGE_KEY_BY_TYPE[item.type] || 'notificationInbox.title', {
               name,
-              title: item.trip_title || t('notifications.aTrip'),
+              title: item.trip_title || t('notificationInbox.aTrip'),
             });
-            const isHighlighted = !item.read_at || highlightIds.has(item.id);
+            const isUnread = !item.read_at;
 
             return (
               <TouchableOpacity
                 key={item.id}
-                style={[styles.item, isHighlighted && styles.itemUnread]}
+                style={[styles.item, isUnread && styles.itemUnread]}
                 activeOpacity={0.86}
                 onPress={() => handleOpen(item)}
                 onLongPress={() => handleLongPress(item)}
@@ -261,12 +255,25 @@ export default function NotificationsScreen() {
                 </View>
 
                 <View style={styles.itemBody}>
-                  <Text style={styles.itemText}>{message}</Text>
+                  <Text style={[styles.itemText, isUnread && styles.itemTextUnread]}>{message}</Text>
                   <Text style={styles.itemTime}>{getTimeAgo(item.created_at, t)}</Text>
                   {item.type === 'trip_invite' ? renderInviteState(item) : null}
                 </View>
 
-                {isHighlighted ? <View style={styles.unreadDot} /> : null}
+                <TouchableOpacity
+                  style={styles.readToggle}
+                  onPress={() => setNotificationRead(item.id, isUnread)}
+                  hitSlop={8}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: !isUnread }}
+                  accessibilityLabel={isUnread ? t('notificationInbox.markRead') : t('notificationInbox.markUnread')}
+                >
+                  {isUnread ? (
+                    <View style={styles.unreadDot} />
+                  ) : (
+                    <Ionicons name="checkmark-done" size={18} color="#A1A1AA" />
+                  )}
+                </TouchableOpacity>
               </TouchableOpacity>
             );
           })}
@@ -309,6 +316,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconButtonDisabled: {
+    opacity: 0.6,
+  },
   loader: {
     paddingVertical: 40,
     alignItems: 'center',
@@ -344,7 +354,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   itemUnread: {
-    backgroundColor: '#FFF5F5',
+    backgroundColor: '#FFF1F1',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 40, 40, 0.18)',
   },
   avatarWrap: {
     marginRight: 12,
@@ -375,18 +387,26 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: '#222222',
   },
+  itemTextUnread: {
+    fontWeight: '700',
+  },
   itemTime: {
     marginTop: 4,
     fontSize: 12,
     color: '#6B7280',
   },
+  readToggle: {
+    width: 28,
+    height: 28,
+    marginLeft: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   unreadDot: {
-    width: 9,
-    height: 9,
+    width: 10,
+    height: 10,
     borderRadius: 5,
     backgroundColor: colors.primary,
-    marginLeft: 8,
-    marginTop: 6,
   },
   inviteButtons: {
     flexDirection: 'row',

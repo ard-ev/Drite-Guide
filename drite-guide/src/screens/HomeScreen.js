@@ -971,15 +971,17 @@ export default function HomeScreen({ route }) {
                     </View>
 
                     <View style={[styles.videoHeroCard, heroFrameStyle]}>
-                      <VideoView
-                        style={styles.videoHero}
-                        player={heroVideoPlayer}
-                        nativeControls={false}
-                        allowsPictureInPicture={false}
-                        fullscreenOptions={{ enable: false }}
-                        contentFit="cover"
-                        surfaceType="textureView"
-                      />
+                      <View style={styles.videoHeroBleed}>
+                        <VideoView
+                          style={styles.videoHero}
+                          player={heroVideoPlayer}
+                          nativeControls={false}
+                          allowsPictureInPicture={false}
+                          fullscreenOptions={{ enable: false }}
+                          contentFit="cover"
+                          surfaceType="textureView"
+                        />
+                      </View>
                     </View>
 
                     <View style={[styles.partnerHeroCard, heroFrameStyle]}>
@@ -1257,10 +1259,21 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
 
+  // The player can round its frame a pixel short of the card, which showed a
+  // dark hairline on the right and bottom; bleed it past every edge instead
+  // (the card clips it) and keep its background transparent.
+  videoHeroBleed: {
+    position: 'absolute',
+    top: -2,
+    left: -2,
+    right: -2,
+    bottom: -2,
+  },
+
   videoHero: {
     width: '100%',
     height: '100%',
-    backgroundColor: '#000',
+    backgroundColor: 'transparent',
   },
 
   partnerHeroCard: {

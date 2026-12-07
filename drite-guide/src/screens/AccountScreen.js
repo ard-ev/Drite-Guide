@@ -381,8 +381,8 @@ export default function AccountScreen({ route }) {
                                     accessibilityRole="button"
                                     accessibilityLabel={
                                         unreadCount > 0
-                                            ? `${t('notifications.open')} (${unreadCount})`
-                                            : t('notifications.open')
+                                            ? `${t('notificationInbox.open')} (${unreadCount})`
+                                            : t('notificationInbox.open')
                                     }
                                 >
                                     <Ionicons name="notifications-outline" size={23} color="#222222" />

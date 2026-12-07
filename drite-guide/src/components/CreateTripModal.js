@@ -37,7 +37,7 @@ export default function CreateTripModal({
   canInviteFriends = true,
 }) {
   const insets = useSafeAreaInsets();
-  const { inviteUserToTrip } = useAuth();
+  const { inviteUsersToTrip } = useAuth();
   const { t } = useTranslation();
   const [selectedFriendIds, setSelectedFriendIds] = useState(() => new Set());
   const [title, setTitle] = useState('');
@@ -207,24 +207,20 @@ export default function CreateTripModal({
     }
 
     const savedTripId = result.trip?.id || initialTrip?.id;
-    let failedInvites = 0;
-    let lastInviteError = '';
+    let inviteError = '';
 
-    if (canInviteFriends && savedTripId) {
-      for (const friendId of selectedFriendIds) {
-        const inviteResult = await inviteUserToTrip(savedTripId, friendId);
+    if (canInviteFriends && savedTripId && selectedFriendIds.size > 0) {
+      const inviteResult = await inviteUsersToTrip(savedTripId, [...selectedFriendIds]);
 
-        if (!inviteResult?.success) {
-          failedInvites += 1;
-          lastInviteError = inviteResult?.message || '';
-        }
+      if (!inviteResult?.success) {
+        inviteError = inviteResult?.message || '';
       }
     }
 
     setIsSaving(false);
 
-    if (failedInvites > 0) {
-      Alert.alert(t('tripInvites.inviteFailed'), lastInviteError);
+    if (inviteError) {
+      Alert.alert(t('tripInvites.inviteFailed'), inviteError);
     }
 
     closeWithAnimation(result.trip);
@@ -386,6 +382,7 @@ export default function CreateTripModal({
                 existingMembers={initialTrip?.members || []}
                 selectedIds={selectedFriendIds}
                 onToggle={toggleFriend}
+                onSetSelection={setSelectedFriendIds}
               />
             ) : null}
 

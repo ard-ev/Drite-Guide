@@ -25,6 +25,10 @@ import {
 import { getSupabaseErrorMessage } from '../services/supabaseService';
 import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
+import { getSavedPlaces } from '../services/savedService';
+import { getCategoryLabel, getImageSource } from '../utils/placeMeta';
+import { useAppData } from '../context/AppDataContext';
+import FastImage from '../components/FastImage';
 
 const DEFAULT_PROFILE_PICTURE = DEFAULT_PROFILE_PICTURE_URL;
 const CONNECTION_LONG_PRESS_DELAY = 450;
@@ -39,7 +43,8 @@ export default function ProfileScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const { currentUser, isLoggedIn } = useAuth();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const { getCityById } = useAppData();
   const initialProfile = route.params?.profile || null;
   const initialOpenConnections = route.params?.openConnections || '';
   const hasOpenedInitialConnections = useRef(false);
@@ -55,6 +60,8 @@ export default function ProfileScreen() {
   const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(!initialProfile);
   const [connectionMetric, setConnectionMetric] = useState('followers');
+  const [followedSavedPlaces, setFollowedSavedPlaces] = useState([]);
+  const [isSavedLoading, setIsSavedLoading] = useState(false);
   const isOwnProfile =
     !!currentUser?.username &&
     !!(profile?.username || username) &&
@@ -93,6 +100,40 @@ export default function ProfileScreen() {
     }
   }, [currentUser?.id, t, username]);
   const { isRefreshing, refreshApp } = useAppRefresh(loadProfile);
+
+  // People you follow share their saved places with you. Their trips stay
+  // private: only the number is shown.
+  const canSeeSavedPlaces = !isOwnProfile && isFollowing && Boolean(profile?.id);
+
+  useEffect(() => {
+    if (!canSeeSavedPlaces) {
+      setFollowedSavedPlaces([]);
+      return undefined;
+    }
+
+    let isActive = true;
+    setIsSavedLoading(true);
+
+    getSavedPlaces(profile.id)
+      .then((places) => {
+        if (isActive) setFollowedSavedPlaces((places || []).filter(Boolean));
+      })
+      .catch(() => {
+        if (isActive) setFollowedSavedPlaces([]);
+      })
+      .finally(() => {
+        if (isActive) setIsSavedLoading(false);
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [canSeeSavedPlaces, profile?.id, profile?.saved_places_count]);
+
+  const openPlace = (place) => {
+    if (!place?.id) return;
+    navigation.navigate('PlaceDetails', { placeId: place.id, place });
+  };
 
   useEffect(() => {
     loadProfile();
@@ -377,6 +418,53 @@ export default function ProfileScreen() {
               <Text style={styles.helperText}>{followMessage}</Text>
             ) : null}
           </View>
+
+          {!isOwnProfile && profile ? (
+            <View style={styles.savedSection}>
+              <Text style={styles.savedSectionTitle}>{t('profile.savedPlacesTitle')}</Text>
+
+              {!isFollowing ? (
+                <View style={styles.savedHintCard}>
+                  <Ionicons name="lock-closed-outline" size={18} color="#6B7280" />
+                  <Text style={styles.savedHintText}>
+                    {t('profile.savedPlacesFollowHint', { name: `@${displayUsername}` })}
+                  </Text>
+                </View>
+              ) : isSavedLoading && followedSavedPlaces.length === 0 ? (
+                <Text style={styles.helperText}>{t('profile.loadingProfile')}</Text>
+              ) : followedSavedPlaces.length === 0 ? (
+                <View style={styles.savedHintCard}>
+                  <Ionicons name="bookmark-outline" size={18} color="#6B7280" />
+                  <Text style={styles.savedHintText}>{t('profile.noSavedPlaces')}</Text>
+                </View>
+              ) : (
+                followedSavedPlaces.map((place) => (
+                  <TouchableOpacity
+                    key={place.id}
+                    style={styles.savedPlaceRow}
+                    activeOpacity={0.88}
+                    onPress={() => openPlace(place)}
+                  >
+                    <FastImage
+                      source={getImageSource(place.image)}
+                      style={styles.savedPlaceImage}
+                      resizeMode="cover"
+                    />
+                    <View style={styles.savedPlaceText}>
+                      <Text style={styles.savedPlaceName} numberOfLines={1}>{place.name}</Text>
+                      <Text style={styles.savedPlaceMeta} numberOfLines={1}>
+                        {[
+                          getCategoryLabel(place.categoryId, place.categoryName, language),
+                          getCityById(place.cityId)?.name,
+                        ].filter(Boolean).join(' · ')}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color="#C7C7CC" />
+                  </TouchableOpacity>
+                ))
+              )}
+            </View>
+          ) : null}
         </ScrollView>
 
       </SafeAreaView>
@@ -398,6 +486,66 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingBottom: Platform.OS === 'android' ? 32 : 120,
+  },
+
+  savedSection: {
+    marginTop: 22,
+  },
+
+  savedSectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#222222',
+    marginBottom: 12,
+  },
+
+  savedHintCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.white,
+    borderRadius: 18,
+    padding: 16,
+  },
+
+  savedHintText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#6B7280',
+  },
+
+  savedPlaceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderRadius: 18,
+    padding: 10,
+    marginBottom: 10,
+  },
+
+  savedPlaceImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: '#E5E7EB',
+  },
+
+  savedPlaceText: {
+    flex: 1,
+    marginHorizontal: 12,
+  },
+
+  savedPlaceName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#222222',
+  },
+
+  savedPlaceMeta: {
+    marginTop: 3,
+    fontSize: 13,
+    color: '#6B7280',
   },
 
   backButton: {

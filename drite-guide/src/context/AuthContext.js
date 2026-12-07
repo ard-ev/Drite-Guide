@@ -45,6 +45,7 @@ import {
   getTripInviteCandidates as fetchTripInviteCandidates,
   getTripsForUser,
   inviteUserToTrip as inviteUserToTripInSupabase,
+  inviteUsersToTrip as inviteUsersToTripInSupabase,
   removeTripMember as removeTripMemberInSupabase,
   removeTripPlace as removeTripPlaceInSupabase,
   updateTrip as updateTripInSupabase,
@@ -1475,6 +1476,39 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const inviteUsersToTrip = async (tripId, userIds) => {
+    if (!tripId || !currentUser) {
+      return {
+        success: false,
+        message: 'Sign in required',
+      };
+    }
+
+    if (isLocalTripId(tripId)) {
+      return {
+        success: false,
+        message:
+          'This trip is saved locally because Supabase blocked trip writes. Run supabase/fix-trips-rls.sql to enable shared invites.',
+      };
+    }
+
+    try {
+      const members = await inviteUsersToTripInSupabase(tripId, userIds, currentUser.id);
+
+      await loadTrips();
+
+      return {
+        success: true,
+        members,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: getSupabaseErrorMessage(error, 'Could not invite these users.'),
+      };
+    }
+  };
+
   const removeTripMember = async (tripId, userId) => {
     if (!tripId || !userId || !currentUser) {
       return {
@@ -1787,6 +1821,7 @@ export function AuthProvider({ children }) {
       removeTripPlace,
 
       inviteUserToTrip,
+      inviteUsersToTrip,
       getTripInviteCandidates,
       removeTripMember,
       acceptTripInvite,
