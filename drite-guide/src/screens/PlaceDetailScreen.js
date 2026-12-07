@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Platform,
@@ -25,6 +25,14 @@ import { normalizePlace } from '../services/transformers';
 import { logWarning } from '../utils/logger';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
+import TabletBackButton from '../components/TabletBackButton';
+import useDeviceLayout, { WIDE_MIN_WIDTH } from '../hooks/useDeviceLayout';
+
+// From this content width on, the gallery and the details sit side by side.
+const TWO_COLUMN_MIN_WIDTH = 900;
+const THUMB_GAP = 10;
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const normalizeUrl = (url) => {
   if (!url || typeof url !== 'string') return null;
@@ -73,6 +81,22 @@ export default function PlaceDetailScreen({ route }) {
   const [remotePlace, setRemotePlace] = useState(null);
   const [isPlaceLoading, setIsPlaceLoading] = useState(Boolean(placeId));
   const [placeErrorMessage, setPlaceErrorMessage] = useState('');
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const { contentWidth } = useDeviceLayout();
+
+  // Tablets and unfolded foldables: the page fills the screen instead of
+  // leaving empty bands at the sides. Padding, gallery and columns all grow
+  // with the available width.
+  const isTablet = contentWidth >= WIDE_MIN_WIDTH;
+  const isTwoColumn = contentWidth >= TWO_COLUMN_MIN_WIDTH;
+  const pagePadding = isTablet ? Math.round(clamp(contentWidth * 0.035, 24, 48)) : 20;
+  const innerWidth = Math.max(0, contentWidth - pagePadding * 2);
+  const columnGap = isTwoColumn ? Math.round(clamp(innerWidth * 0.035, 24, 40)) : 0;
+  const mediaWidth = isTwoColumn ? Math.floor((innerWidth - columnGap) * 0.54) : innerWidth;
+  const infoWidth = isTwoColumn ? innerWidth - columnGap - mediaWidth : innerWidth;
+  const mainImageHeight = Math.round(mediaWidth * (isTwoColumn ? 0.78 : 0.58));
+  const thumbWidth = Math.floor((mediaWidth - THUMB_GAP * 3) / 4);
+  const thumbHeight = Math.round(thumbWidth * 0.72);
 
   const place = remotePlace || getPlaceById(placeId) || (!placeId ? routeParams.place : null);
   const savedPlaces = getSavedPlaces() || [];
@@ -123,6 +147,10 @@ export default function PlaceDetailScreen({ route }) {
   ]);
 
   const { isRefreshing, refreshApp } = useAppRefresh(loadFreshPlaceDetails);
+
+  useEffect(() => {
+    setActiveImageIndex(0);
+  }, [placeId]);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -242,13 +270,154 @@ export default function PlaceDetailScreen({ route }) {
     }
   };
 
+  const activeImage = imageGallery[Math.min(activeImageIndex, imageGallery.length - 1)];
+  const tabletGallery = (
+    <View style={styles.tabletGallery}>
+      <FastImage
+        source={getImageSource(activeImage)}
+        style={[styles.tabletMainImage, { height: mainImageHeight }]}
+        resizeMode="cover"
+      />
+
+      {imageGallery.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.thumbRow}
+        >
+          {imageGallery.map((img, index) => (
+            <TouchableOpacity
+              key={`${safePlaceId || 'place'}-thumb-${index}`}
+              activeOpacity={0.85}
+              onPress={() => setActiveImageIndex(index)}
+              style={[
+                styles.thumbFrame,
+                { width: thumbWidth, height: thumbHeight },
+                index === activeImageIndex && styles.thumbFrameActive,
+              ]}
+            >
+              <FastImage
+                source={getImageSource(img)}
+                style={styles.thumbImage}
+                resizeMode="cover"
+              />
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+
+  // Portrait tablets have room for all actions in one row.
+  const actionButtonStyle = [styles.actionButton, isTablet && !isTwoColumn && styles.actionButtonRow];
+
+  const infoContent = (
+    <>
+      <View style={styles.topSection}>
+        <View style={styles.categoryBadge}>
+          <Ionicons name="pricetag-outline" size={16} color={colors.primary} />
+          <Text style={styles.categoryLabel}>
+            {getCategoryLabel(place.categoryId, place.categoryName, language)}
+          </Text>
+        </View>
+
+        {place.rating ? (
+          <View style={styles.ratingBadge}>
+            <Ionicons name="star" size={16} color="#F59E0B" />
+            <Text style={styles.ratingText}>{place.rating}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <Text style={styles.placeName}>{place.name}</Text>
+
+      <View style={styles.metaRow}>
+        <View style={styles.metaItem}>
+          <Ionicons name="location-outline" size={16} color={colors.primary} />
+          <Text style={styles.metaText}>{city?.name || t('common.unknownCityTitle')}</Text>
+        </View>
+
+        <View style={styles.metaDot} />
+
+        <View style={styles.metaItem}>
+          <Ionicons name="navigate-outline" size={16} color={colors.primary} />
+          <Text style={styles.metaText} numberOfLines={1}>
+            {address}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{t('common.description')}</Text>
+        {placeErrorMessage ? (
+          <Text style={styles.errorText}>{placeErrorMessage}</Text>
+        ) : null}
+        <Text style={styles.description}>
+          {place.description || t('common.noDescriptionPlace')}
+        </Text>
+      </View>
+
+      <View style={styles.infoGrid}>
+        <View style={[styles.infoCard, { marginRight: 8 }]}>
+          <Ionicons name="star-outline" size={22} color={colors.primary} />
+          <Text style={styles.infoLabel}>{t('common.rating')}</Text>
+          <Text style={styles.infoValue}>{place.rating || t('common.nA')}</Text>
+        </View>
+
+        <View style={[styles.infoCard, { marginLeft: 8 }]}>
+          <Ionicons name="call-outline" size={22} color={colors.primary} />
+          <Text style={styles.infoLabel}>{t('common.phone')}</Text>
+          <Text style={styles.infoValue} numberOfLines={1}>
+            {phoneNumber}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.actionButtons}>
+        <TouchableOpacity
+          style={[...actionButtonStyle, styles.secondaryActionButton]}
+          onPress={handleNavigate}
+          activeOpacity={0.88}
+        >
+          <Ionicons name="navigate" size={20} color={colors.primary} />
+          <Text style={styles.actionButtonText}>{t('common.navigate')}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[...actionButtonStyle, styles.primaryActionButton]}
+          onPress={handleCall}
+          activeOpacity={0.88}
+        >
+          <Ionicons name="call" size={20} color="#FFFFFF" />
+          <Text style={styles.primaryActionButtonText}>{t('common.call')}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={actionButtonStyle}
+          onPress={handleAddToTrip}
+          activeOpacity={0.88}
+        >
+          <Ionicons name="calendar-outline" size={22} color={colors.primary} />
+          <Text style={styles.actionButtonText}>{t('placeDetail.addToTrip')}</Text>
+        </TouchableOpacity>
+
+        {place.website ? (
+          <TouchableOpacity style={actionButtonStyle} onPress={handleOpenWebsite}>
+            <Ionicons name="globe-outline" size={22} color={colors.primary} />
+            <Text style={styles.actionButtonText}>{t('placeDetail.website')}</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </>
+  );
+
   return (
     <View style={styles.screen}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <StatusBar style="dark" />
 
-        <View style={styles.header}>
-          <View style={styles.headerSpacer} />
+        <View style={[styles.header, { paddingHorizontal: pagePadding }]}>
+          <TabletBackButton fallback={<View style={styles.headerSpacer} />} />
           <Text style={styles.headerTitle}>{t('common.details')}</Text>
 
           <TouchableOpacity
@@ -266,7 +435,7 @@ export default function PlaceDetailScreen({ route }) {
 
         <ScrollView
           style={styles.content}
-          contentContainerStyle={styles.contentContainer}
+          contentContainerStyle={[styles.contentContainer, { paddingHorizontal: pagePadding }]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -277,119 +446,33 @@ export default function PlaceDetailScreen({ route }) {
             />
           }
         >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.galleryRow}
-          >
-            {imageGallery.map((img, index) => (
-              <FastImage
-                key={`${safePlaceId || 'place'}-image-${index}`}
-                source={getImageSource(img)}
-                style={[
-                  styles.galleryImage,
-                  index === 0 ? styles.galleryImageFirst : null,
-                ]}
-                resizeMode="cover"
-              />
-            ))}
-          </ScrollView>
-
-          <View style={styles.topSection}>
-            <View style={styles.categoryBadge}>
-              <Ionicons name="pricetag-outline" size={16} color={colors.primary} />
-              <Text style={styles.categoryLabel}>
-                {getCategoryLabel(place.categoryId, place.categoryName, language)}
-              </Text>
+          {isTablet ? (
+            <View style={isTwoColumn ? [styles.splitRow, { columnGap }] : null}>
+              <View style={{ width: mediaWidth }}>{tabletGallery}</View>
+              <View style={{ width: infoWidth }}>{infoContent}</View>
             </View>
-
-            {place.rating ? (
-              <View style={styles.ratingBadge}>
-                <Ionicons name="star" size={16} color="#F59E0B" />
-                <Text style={styles.ratingText}>{place.rating}</Text>
-              </View>
-            ) : null}
-          </View>
-
-          <Text style={styles.placeName}>{place.name}</Text>
-
-          <View style={styles.metaRow}>
-            <View style={styles.metaItem}>
-              <Ionicons name="location-outline" size={16} color={colors.primary} />
-              <Text style={styles.metaText}>{city?.name || t('common.unknownCityTitle')}</Text>
-            </View>
-
-            <View style={styles.metaDot} />
-
-            <View style={styles.metaItem}>
-              <Ionicons name="navigate-outline" size={16} color={colors.primary} />
-              <Text style={styles.metaText} numberOfLines={1}>
-                {address}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{t('common.description')}</Text>
-            {placeErrorMessage ? (
-              <Text style={styles.errorText}>{placeErrorMessage}</Text>
-            ) : null}
-            <Text style={styles.description}>
-              {place.description || t('common.noDescriptionPlace')}
-            </Text>
-          </View>
-
-          <View style={styles.infoGrid}>
-            <View style={[styles.infoCard, { marginRight: 8 }]}>
-              <Ionicons name="star-outline" size={22} color={colors.primary} />
-              <Text style={styles.infoLabel}>{t('common.rating')}</Text>
-              <Text style={styles.infoValue}>{place.rating || t('common.nA')}</Text>
-            </View>
-
-            <View style={[styles.infoCard, { marginLeft: 8 }]}>
-              <Ionicons name="call-outline" size={22} color={colors.primary} />
-              <Text style={styles.infoLabel}>{t('common.phone')}</Text>
-              <Text style={styles.infoValue} numberOfLines={1}>
-                {phoneNumber}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.actionButtons}>
-            <TouchableOpacity
-              style={[styles.actionButton, styles.secondaryActionButton]}
-              onPress={handleNavigate}
-              activeOpacity={0.88}
+          ) : (
+            <>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.galleryRow}
             >
-              <Ionicons name="navigate" size={20} color={colors.primary} />
-              <Text style={styles.actionButtonText}>{t('common.navigate')}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.actionButton, styles.primaryActionButton]}
-              onPress={handleCall}
-              activeOpacity={0.88}
-            >
-              <Ionicons name="call" size={20} color="#FFFFFF" />
-              <Text style={styles.primaryActionButtonText}>{t('common.call')}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={handleAddToTrip}
-              activeOpacity={0.88}
-            >
-              <Ionicons name="calendar-outline" size={22} color={colors.primary} />
-              <Text style={styles.actionButtonText}>{t('placeDetail.addToTrip')}</Text>
-            </TouchableOpacity>
-
-            {place.website ? (
-              <TouchableOpacity style={styles.actionButton} onPress={handleOpenWebsite}>
-                <Ionicons name="globe-outline" size={22} color={colors.primary} />
-                <Text style={styles.actionButtonText}>{t('placeDetail.website')}</Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
+              {imageGallery.map((img, index) => (
+                <FastImage
+                  key={`${safePlaceId || 'place'}-image-${index}`}
+                  source={getImageSource(img)}
+                  style={[
+                    styles.galleryImage,
+                    index === 0 ? styles.galleryImageFirst : null,
+                  ]}
+                  resizeMode="cover"
+                />
+              ))}
+            </ScrollView>
+              {infoContent}
+            </>
+          )}
         </ScrollView>
 
         <AddToTripModal
@@ -453,7 +536,7 @@ const styles = StyleSheet.create({
   },
 
   contentContainer: {
-    paddingHorizontal: 20,
+    paddingTop: 4,
     paddingBottom: Platform.OS === 'android' ? 40 : 140,
   },
 
@@ -472,6 +555,43 @@ const styles = StyleSheet.create({
 
   galleryImageFirst: {
     marginLeft: 0,
+  },
+
+  splitRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+
+  tabletGallery: {
+    marginBottom: 22,
+  },
+
+  tabletMainImage: {
+    width: '100%',
+    borderRadius: 26,
+    backgroundColor: '#E5E7EB',
+  },
+
+  thumbRow: {
+    gap: THUMB_GAP,
+    paddingTop: THUMB_GAP,
+  },
+
+  thumbFrame: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: '#E5E7EB',
+  },
+
+  thumbFrameActive: {
+    borderColor: colors.primary,
+  },
+
+  thumbImage: {
+    width: '100%',
+    height: '100%',
   },
 
   topSection: {
@@ -623,6 +743,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: colors.primary,
+  },
+
+  actionButtonRow: {
+    flexBasis: '22%',
+    minWidth: 0,
   },
 
   primaryActionButton: {

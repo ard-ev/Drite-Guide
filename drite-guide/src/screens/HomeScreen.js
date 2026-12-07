@@ -593,13 +593,9 @@ export default function HomeScreen({ route }) {
     navigation.navigate('PlaceDetails', { placeId: place.id, place });
   };
 
+  // "Tell us what you do" opens the contact page on driteguide.com.
   const handlePartnerContactPress = () => {
-    const subject = encodeURIComponent(t('home.partnerEmailSubject'));
-    const body = encodeURIComponent(t('home.partnerEmailBody'));
-
-    Linking.openURL(
-      `mailto:support@driteguide.com?subject=${subject}&body=${body}`
-    );
+    Linking.openURL(CONTACT_PAGE_URL);
   };
 
   const handleSupportPress = () => {

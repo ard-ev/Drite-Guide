@@ -14,10 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../theme/colors';
 import { useAppData } from '../context/AppDataContext';
-import { getCategoryLabel, getImageSource } from '../utils/placeMeta';
+import { getCategoryLabel } from '../utils/placeMeta';
 import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
-import FastImage from '../components/FastImage';
+import PlaceCardList, { getListScreenPadding } from '../components/PlaceCardList';
+import TabletBackButton from '../components/TabletBackButton';
+import useDeviceLayout from '../hooks/useDeviceLayout';
 
 export default function CityPlacesScreen() {
     const navigation = useNavigation();
@@ -25,6 +27,8 @@ export default function CityPlacesScreen() {
     const { places, categories, getCityById } = useAppData();
     const { t, tc, language } = useTranslation();
     const { isRefreshing, refreshApp } = useAppRefresh();
+    const { contentWidth } = useDeviceLayout();
+    const screenPadding = getListScreenPadding(contentWidth);
     const [selectedCategoryId, setSelectedCategoryId] = useState(null);
 
     const cityId = route.params?.cityId;
@@ -142,46 +146,6 @@ export default function CityPlacesScreen() {
         </View>
     );
 
-    const renderPlaceCard = (place) => {
-        return (
-            <TouchableOpacity
-                key={place?.id || place?.legacyId || place?.name}
-                style={styles.placeCard}
-                activeOpacity={0.9}
-                onPress={() => handlePlacePress(place)}
-            >
-                <FastImage
-                    source={getImageSource(place.image)}
-                    style={styles.placeImage}
-                    resizeMode="cover"
-                />
-
-                <View style={styles.placeContent}>
-                    <View style={styles.placeTopRow}>
-                        <Text style={styles.placeName} numberOfLines={1}>
-                            {place.name}
-                        </Text>
-
-                        {place.rating ? (
-                            <View style={styles.ratingBadge}>
-                                <Ionicons name="star" size={12} color="#F59E0B" />
-                                <Text style={styles.ratingText}>{place.rating}</Text>
-                            </View>
-                        ) : null}
-                    </View>
-
-                    <Text style={styles.placeCategory}>
-                        {getCategoryLabel(place.categoryId, place.categoryName, language)}
-                    </Text>
-
-                    <Text style={styles.placeDescription} numberOfLines={2}>
-                        {place.description || t('common.noDescription')}
-                    </Text>
-                </View>
-            </TouchableOpacity>
-        );
-    };
-
     return (
         <View style={styles.screen}>
             <SafeAreaView edges={['top']} style={styles.safeArea}>
@@ -189,7 +153,7 @@ export default function CityPlacesScreen() {
 
                 <ScrollView
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.content}
+                    contentContainerStyle={[styles.content, { paddingHorizontal: screenPadding }]}
                     refreshControl={
                         <RefreshControl
                             refreshing={isRefreshing}
@@ -199,6 +163,7 @@ export default function CityPlacesScreen() {
                         />
                     }
                 >
+                    <TabletBackButton style={styles.backButton} />
                     <View style={styles.headerBlock}>
                         <Text style={styles.title}>{city?.name || t('common.city')}</Text>
                         <Text style={styles.subtitle}>
@@ -209,9 +174,12 @@ export default function CityPlacesScreen() {
                     {renderCategoryFilter()}
 
                     {filteredPlaces.length > 0 ? (
-                        <View style={styles.placesSection}>
-                            {filteredPlaces.map(renderPlaceCard)}
-                        </View>
+                        <PlaceCardList
+                            places={filteredPlaces}
+                            onPlacePress={handlePlacePress}
+                            getSubtitle={(place) => getCategoryLabel(place.categoryId, place.categoryName, language)}
+                            noDescriptionText={t('common.noDescription')}
+                        />
                     ) : (
                         <View style={styles.emptyState}>
                             <Ionicons
@@ -266,8 +234,8 @@ const styles = StyleSheet.create({
         color: '#6B7280',
     },
 
-    placesSection: {
-        gap: 14,
+    backButton: {
+        marginTop: 8,
     },
 
     filterSection: {
@@ -322,72 +290,6 @@ const styles = StyleSheet.create({
         fontSize: 13,
         fontWeight: '700',
         color: colors.primary,
-    },
-
-    placeCard: {
-        flexDirection: 'row',
-        backgroundColor: colors.white,
-        borderRadius: 22,
-        overflow: 'hidden',
-    boxShadow: '0 6px 14px rgba(0,0,0,0.05)',
-        elevation: 3,
-    },
-
-    placeImage: {
-        width: 118,
-        height: 118,
-        backgroundColor: '#E5E7EB',
-    },
-
-    placeContent: {
-        flex: 1,
-        paddingVertical: 14,
-        paddingHorizontal: 14,
-        justifyContent: 'center',
-    },
-
-    placeTopRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: 6,
-        gap: 10,
-    },
-
-    placeName: {
-        flex: 1,
-        fontSize: 17,
-        fontWeight: '700',
-        color: colors.black,
-    },
-
-    ratingBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#FFF7ED',
-        borderRadius: 999,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        gap: 4,
-    },
-
-    ratingText: {
-        fontSize: 12,
-        fontWeight: '600',
-        color: '#9A3412',
-    },
-
-    placeCategory: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: colors.primary,
-        marginBottom: 6,
-    },
-
-    placeDescription: {
-        fontSize: 13,
-        color: '#6B7280',
-        lineHeight: 19,
     },
 
     emptyState: {

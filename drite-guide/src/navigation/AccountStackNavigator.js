@@ -1,6 +1,7 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { withReadableWidth } from '../components/ReadableWidth';
+import useStackScreenOptions from './stackScreenOptions';
 
 import AccountScreen from '../screens/AccountScreen';
 import LoginScreen from '../screens/LoginScreen';
@@ -34,16 +35,14 @@ const ReadableProfileScreen = withReadableWidth(ProfileScreen);
 const ReadableFollowersScreen = withReadableWidth(FollowersScreen);
 const ReadableTripsScreen = withReadableWidth(TripsScreen);
 const ReadableTripDetailScreen = withReadableWidth(TripDetailScreen);
-const ReadablePlaceDetailScreen = withReadableWidth(PlaceDetailScreen);
 const ReadableNotificationsScreen = withReadableWidth(NotificationsScreen);
 
 export default function AccountStackNavigator() {
+    const screenOptions = useStackScreenOptions();
+
     return (
         <Stack.Navigator
-            screenOptions={{
-                headerShown: false,
-                gestureEnabled: true,
-            }}
+            screenOptions={screenOptions}
         >
             <Stack.Screen name="AccountMain" component={ReadableAccountScreen} />
             <Stack.Screen name="Login" component={ReadableLoginScreen} />
@@ -77,7 +76,7 @@ export default function AccountStackNavigator() {
             <Stack.Screen name="FollowingList" component={ReadableFollowersScreen} />
             <Stack.Screen name="Trips" component={ReadableTripsScreen} />
             <Stack.Screen name="TripDetails" component={ReadableTripDetailScreen} />
-            <Stack.Screen name="PlaceDetails" component={ReadablePlaceDetailScreen} />
+            <Stack.Screen name="PlaceDetails" component={PlaceDetailScreen} />
             <Stack.Screen name="Notifications" component={ReadableNotificationsScreen} />
         </Stack.Navigator>
     );

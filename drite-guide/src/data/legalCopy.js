@@ -108,99 +108,99 @@ export const legalCopy = {
       ],
     },
     de: {
-      title: 'Datenschutzerklaerung',
-      heroTitle: 'Datenschutzerklaerung',
+      title: 'Datenschutzerklärung',
+      heroTitle: 'Datenschutzerklärung',
       heroSubtitle:
-        'Wie Drite Guide personenbezogene Daten erhebt, nutzt, speichert, teilt und schuetzt.',
+        'Wie Drite Guide personenbezogene Daten erhebt, nutzt, speichert, teilt und schützt.',
       sections: [
         {
-          title: 'Gueltig ab',
+          title: 'Gültig ab',
           body: [EFFECTIVE_DATE],
         },
         {
           title: '1. Verantwortlicher und Kontakt',
           body: [
-            'Drite Guide wird von Ard Sadiki betrieben. Sofern nicht anders angegeben, ist Ard Sadiki der Verantwortliche fuer die Verarbeitung personenbezogener Daten ueber Drite Guide.',
-            `Kontakt fuer Datenschutz und Rechtliches:\n${LEGAL_CONTACT}`,
+            'Drite Guide wird von Ard Sadiki betrieben. Sofern nicht anders angegeben, ist Ard Sadiki der Verantwortliche für die Verarbeitung personenbezogener Daten über Drite Guide.',
+            `Kontakt für Datenschutz und Rechtliches:\n${LEGAL_CONTACT}`,
           ],
         },
         {
           title: '2. Geltungsbereich',
           body: [
-            'Diese Datenschutzerklaerung gilt fuer die mobile App Drite Guide, die Website, Backend-Dienste, Kontofunktionen, Supportkanaele und verbundene Dienste.',
-            'Wenn ein verlinkter Drittanbieter eine eigene Datenschutzerklaerung hat, gilt diese fuer den jeweiligen Drittanbieterdienst.',
+            'Diese Datenschutzerklärung gilt für die mobile App Drite Guide, die Website, Backend-Dienste, Kontofunktionen, Supportkanäle und verbundene Dienste.',
+            'Wenn ein verlinkter Drittanbieter eine eigene Datenschutzerklärung hat, gilt diese für den jeweiligen Drittanbieterdienst.',
           ],
         },
         {
           title: '3. Verarbeitete Daten',
           body: [
-            'Wir koennen Kontodaten wie Name, Benutzername, E-Mail-Adresse, Passwort-Hash, E-Mail-Verifizierungsstatus, Profilbild, bevorzugte Sprache und Benachrichtigungseinstellungen verarbeiten.',
-            'Wir koennen App-Aktivitaeten wie gespeicherte Orte, Reisen, eingeladene Nutzer, Follows, Bewertungen, Suchverlauf, Favoriten, Praeferenzen, Supportnachrichten und Einstellungen verarbeiten.',
-            'Wenn du die Erlaubnis erteilst, koennen wir Standortdaten verarbeiten, um Orte in der Naehe, Karten, Navigation und standortbasierte Empfehlungen anzuzeigen.',
-            'Wir koennen technische Daten wie Geraetetyp, Betriebssystem, App-Version, IP-Adresse, Logs, Sicherheitsereignisse, Diagnose- und Absturzinformationen verarbeiten.',
+            'Wir können Kontodaten wie Name, Benutzername, E-Mail-Adresse, Passwort-Hash, E-Mail-Verifizierungsstatus, Profilbild, bevorzugte Sprache und Benachrichtigungseinstellungen verarbeiten.',
+            'Wir können App-Aktivitäten wie gespeicherte Orte, Reisen, eingeladene Nutzer, Follows, Bewertungen, Suchverlauf, Favoriten, Präferenzen, Supportnachrichten und Einstellungen verarbeiten.',
+            'Wenn du die Erlaubnis erteilst, können wir Standortdaten verarbeiten, um Orte in der Nähe, Karten, Navigation und standortbasierte Empfehlungen anzuzeigen.',
+            'Wir können technische Daten wie Gerätetyp, Betriebssystem, App-Version, IP-Adresse, Logs, Sicherheitsereignisse, Diagnose- und Absturzinformationen verarbeiten.',
           ],
         },
         {
           title: '4. Zwecke',
           body: [
-            'Wir verarbeiten personenbezogene Daten, um Konten zu erstellen und zu schuetzen, die App bereitzustellen, Praeferenzen zu speichern, Orte und Karten anzuzeigen, Reisen zu verwalten, soziale Funktionen und gespeicherte Orte zu ermoeglichen, Konto- und Benachrichtigungs-E-Mails zu senden, Supportanfragen zu beantworten, Missbrauch zu verhindern, Zuverlaessigkeit zu verbessern und gesetzliche Pflichten zu erfuellen.',
-            'E-Mail-Benachrichtigungen und Inhaltsupdates werden nur gesendet, wenn sie aktiviert sind, und koennen von info@driteguide.com kommen.',
+            'Wir verarbeiten personenbezogene Daten, um Konten zu erstellen und zu schützen, die App bereitzustellen, Präferenzen zu speichern, Orte und Karten anzuzeigen, Reisen zu verwalten, soziale Funktionen und gespeicherte Orte zu ermöglichen, Konto- und Benachrichtigungs-E-Mails zu senden, Supportanfragen zu beantworten, Missbrauch zu verhindern, Zuverlässigkeit zu verbessern und gesetzliche Pflichten zu erfüllen.',
+            'E-Mail-Benachrichtigungen und Inhaltsupdates werden nur gesendet, wenn sie aktiviert sind, und können von info@driteguide.com kommen.',
           ],
         },
         {
           title: '5. Rechtsgrundlagen',
           body: [
-            'Soweit anwendbar, stuetzen wir uns auf Vertragserfuellung fuer angeforderte App-Funktionen, deine Einwilligung fuer optionale Berechtigungen und nicht notwendige Technologien, berechtigte Interessen an Sicherheit und Verbesserung des Dienstes sowie gesetzliche Pflichten.',
-            'Einwilligungen fuer optionale Berechtigungen wie Standort kannst du ueber deine Geraeteeinstellungen oder verfuegbare App-Einstellungen widerrufen.',
+            'Soweit anwendbar, stützen wir uns auf Vertragserfüllung für angeforderte App-Funktionen, deine Einwilligung für optionale Berechtigungen und nicht notwendige Technologien, berechtigte Interessen an Sicherheit und Verbesserung des Dienstes sowie gesetzliche Pflichten.',
+            'Einwilligungen für optionale Berechtigungen wie Standort kannst du über deine Geräteeinstellungen oder verfügbare App-Einstellungen widerrufen.',
           ],
         },
         {
           title: '6. Weitergabe',
           body: [
-            'Wir verkaufen keine personenbezogenen Daten. Wir geben Daten nur weiter, soweit dies erforderlich ist, etwa an Anbieter fuer Hosting, Datenbank, E-Mail-Versand, Authentifizierung, Karten, Analyse, Absturzberichte, Kundensupport, Rechtsberatung, Behoerden oder Nachfolger bei einer Geschaeftsuebertragung.',
-            'Dienstleister duerfen Daten nur fuer die erforderlichen Dienstleistungszwecke verarbeiten, sofern sie nicht als eigene Verantwortliche nach eigenen Bedingungen handeln.',
+            'Wir verkaufen keine personenbezogenen Daten. Wir geben Daten nur weiter, soweit dies erforderlich ist, etwa an Anbieter für Hosting, Datenbank, E-Mail-Versand, Authentifizierung, Karten, Analyse, Absturzberichte, Kundensupport, Rechtsberatung, Behörden oder Nachfolger bei einer Geschäftsübertragung.',
+            'Dienstleister dürfen Daten nur für die erforderlichen Dienstleistungszwecke verarbeiten, sofern sie nicht als eigene Verantwortliche nach eigenen Bedingungen handeln.',
           ],
         },
         {
-          title: '7. Internationale Uebermittlungen',
+          title: '7. Internationale Übermittlungen',
           body: [
-            'Deine Daten koennen in der Schweiz, im Europaeischen Wirtschaftsraum, in Albanien, den USA oder anderen Laendern verarbeitet werden, in denen unsere Anbieter taetig sind.',
-            'Soweit erforderlich, nutzen wir geeignete Schutzmassnahmen wie vertragliche Verpflichtungen, Angemessenheitsbeschluesse oder andere rechtlich anerkannte Mechanismen.',
+            'Deine Daten können in der Schweiz, im Europäischen Wirtschaftsraum, in Albanien, den USA oder anderen Ländern verarbeitet werden, in denen unsere Anbieter tätig sind.',
+            'Soweit erforderlich, nutzen wir geeignete Schutzmassnahmen wie vertragliche Verpflichtungen, Angemessenheitsbeschlüsse oder andere rechtlich anerkannte Mechanismen.',
           ],
         },
         {
           title: '8. Speicherdauer',
           body: [
-            'Wir speichern personenbezogene Daten nur so lange, wie es fuer die beschriebenen Zwecke notwendig ist. Kontodaten werden in der Regel gespeichert, solange dein Konto besteht. Manche Daten koennen aus Sicherheits-, Rechts-, Steuer-, Streitbeilegungs-, Backup- oder Missbrauchspraeventionsgruenden laenger aufbewahrt werden.',
-            'Wenn Daten nicht mehr benoetigt werden, loeschen oder anonymisieren wir sie, soweit dies vernuenftig moeglich ist.',
+            'Wir speichern personenbezogene Daten nur so lange, wie es für die beschriebenen Zwecke notwendig ist. Kontodaten werden in der Regel gespeichert, solange dein Konto besteht. Manche Daten können aus Sicherheits-, Rechts-, Steuer-, Streitbeilegungs-, Backup- oder Missbrauchspräventionsgründen länger aufbewahrt werden.',
+            'Wenn Daten nicht mehr benötigt werden, löschen oder anonymisieren wir sie, soweit dies vernünftig möglich ist.',
           ],
         },
         {
           title: '9. Deine Rechte',
           body: [
-            'Je nach anwendbarem Recht kannst du Auskunft, Berichtigung, Loeschung, Einschraenkung, Widerspruch, Datenuebertragbarkeit, Widerruf einer Einwilligung sowie Informationen zu Empfaengern oder internationalen Uebermittlungen verlangen.',
-            `Zur Ausuebung deiner Rechte kontaktiere uns unter:\n${LEGAL_CONTACT}`,
-            'Wir muessen gegebenenfalls deine Identitaet pruefen. Du kannst dich ausserdem an die zustaendige Datenschutzbehoerde wenden, soweit anwendbar auch an den Eidgenoessischen Datenschutz- und Oeffentlichkeitsbeauftragten.',
+            'Je nach anwendbarem Recht kannst du Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch, Datenübertragbarkeit, Widerruf einer Einwilligung sowie Informationen zu Empfängern oder internationalen Übermittlungen verlangen.',
+            `Zur Ausübung deiner Rechte kontaktiere uns unter:\n${LEGAL_CONTACT}`,
+            'Wir müssen gegebenenfalls deine Identität prüfen. Du kannst dich ausserdem an die zuständige Datenschutzbehörde wenden, soweit anwendbar auch an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten.',
           ],
         },
         {
           title: '10. Sicherheit',
           body: [
-            'Wir nutzen angemessene technische und organisatorische Massnahmen, um personenbezogene Daten vor unbefugtem Zugriff, Verlust, Missbrauch, Veraenderung und Offenlegung zu schuetzen.',
-            'Keine App, kein Netzwerk und kein Speichersystem kann vollstaendig sicher sein.',
+            'Wir nutzen angemessene technische und organisatorische Massnahmen, um personenbezogene Daten vor unbefugtem Zugriff, Verlust, Missbrauch, Veränderung und Offenlegung zu schützen.',
+            'Keine App, kein Netzwerk und kein Speichersystem kann vollständig sicher sein.',
           ],
         },
         {
           title: '11. Kinder',
           body: [
-            'Drite Guide richtet sich nicht an Kinder unter 16 Jahren oder unter dem Alter, ab dem digitale Dienste nach lokalem Recht ohne elterliche Einwilligung genutzt werden duerfen.',
-            'Wenn du glaubst, dass ein Kind personenbezogene Daten unrechtmaessig bereitgestellt hat, kontaktiere uns, damit wir dies pruefen und die Daten gegebenenfalls loeschen koennen.',
+            'Drite Guide richtet sich nicht an Kinder unter 16 Jahren oder unter dem Alter, ab dem digitale Dienste nach lokalem Recht ohne elterliche Einwilligung genutzt werden dürfen.',
+            'Wenn du glaubst, dass ein Kind personenbezogene Daten unrechtmässig bereitgestellt hat, kontaktiere uns, damit wir dies prüfen und die Daten gegebenenfalls löschen können.',
           ],
         },
         {
-          title: '12. Aenderungen',
+          title: '12. Änderungen',
           body: [
-            'Wir koennen diese Datenschutzerklaerung aktualisieren, wenn sich unsere Dienste, Gesetze oder Verarbeitungstaetigkeiten aendern. Die aktualisierte Fassung gilt ab dem in der App genannten Datum, sofern zwingendes Recht nichts anderes verlangt.',
+            'Wir können diese Datenschutzerklärung aktualisieren, wenn sich unsere Dienste, Gesetze oder Verarbeitungstätigkeiten ändern. Die aktualisierte Fassung gilt ab dem in der App genannten Datum, sofern zwingendes Recht nichts anderes verlangt.',
           ],
         },
       ],
@@ -345,14 +345,14 @@ export const legalCopy = {
     },
     de: {
       title: 'AGB',
-      heroTitle: 'Allgemeine Geschaeftsbedingungen',
-      heroSubtitle: 'Regeln fuer die Nutzung von Drite Guide und verbundenen Diensten.',
+      heroTitle: 'Allgemeine Geschäftsbedingungen',
+      heroSubtitle: 'Regeln für die Nutzung von Drite Guide und verbundenen Diensten.',
       sections: [
-        { title: 'Gueltig ab', body: [EFFECTIVE_DATE] },
+        { title: 'Gültig ab', body: [EFFECTIVE_DATE] },
         {
           title: '1. Betreiber',
           body: [
-            `Drite Guide wird von Ard Sadiki betrieben. Kontakt fuer Rechtliches:\n${LEGAL_CONTACT}`,
+            `Drite Guide wird von Ard Sadiki betrieben. Kontakt für Rechtliches:\n${LEGAL_CONTACT}`,
           ],
         },
         {
@@ -364,7 +364,7 @@ export const legalCopy = {
         {
           title: '3. Dienst',
           body: [
-            'Drite Guide ist eine Reise- und Entdeckungs-App zum Erkunden von Orten, Staedten, Karten, gespeicherten Orten, Reisen, Empfehlungen, Bewertungen und verwandten Inhalten.',
+            'Drite Guide ist eine Reise- und Entdeckungs-App zum Erkunden von Orten, Städten, Karten, gespeicherten Orten, Reisen, Empfehlungen, Bewertungen und verwandten Inhalten.',
             'Die App dient allgemeinen Informations- und Planungszwecken. Sie ist keine professionelle Reise-, Sicherheits-, Rechts-, Medizin-, Finanz- oder Notfallberatung.',
           ],
         },
@@ -372,103 +372,103 @@ export const legalCopy = {
           title: '4. Konten',
           body: [
             'Du musst richtige Kontodaten angeben, sie aktuell halten und deine Zugangsdaten vertraulich behandeln.',
-            'Du bist fuer Aktivitaeten unter deinem Konto verantwortlich, sofern sie nicht durch unser Versaeumnis angemessener Sicherheitsmassnahmen verursacht wurden.',
+            'Du bist für Aktivitäten unter deinem Konto verantwortlich, sofern sie nicht durch unser Versäumnis angemessener Sicherheitsmassnahmen verursacht wurden.',
           ],
         },
         {
-          title: '5. Rechtmaessige Nutzung',
+          title: '5. Rechtmässige Nutzung',
           body: [
-            'Du darfst Drite Guide nur rechtmaessig und so nutzen, dass uns, Nutzern, Orten, Unternehmen, Anbietern oder Dritten kein Schaden entsteht.',
-            'Du darfst keinen unbefugten Zugriff versuchen, den Dienst stoeren, Daten auslesen, Schadcode hochladen, dich als andere ausgeben, Rechte verletzen oder rechtswidrige, irrefuehrende, beleidigende oder schaedliche Inhalte einstellen.',
+            'Du darfst Drite Guide nur rechtmässig und so nutzen, dass uns, Nutzern, Orten, Unternehmen, Anbietern oder Dritten kein Schaden entsteht.',
+            'Du darfst keinen unbefugten Zugriff versuchen, den Dienst stören, Daten auslesen, Schadcode hochladen, dich als andere ausgeben, Rechte verletzen oder rechtswidrige, irreführende, beleidigende oder schädliche Inhalte einstellen.',
           ],
         },
         {
           title: '6. Nutzerinhalte',
           body: [
-            'Du bleibst fuer Inhalte verantwortlich, die du einreichst, etwa Bewertungen, Profilinformationen, Reisenotizen und andere nutzergenerierte Inhalte.',
-            'Du gewaehrst uns eine nicht-exklusive, weltweite, lizenzgebuehrenfreie Lizenz, diese Inhalte zu hosten, zu speichern, anzuzeigen, zu vervielfaeltigen, anzupassen und zu nutzen, soweit dies fuer Betrieb, Verbesserung und Bewerbung von Drite Guide erforderlich ist.',
-            'Wir koennen Inhalte entfernen oder einschraenken, wenn wir vernuenftig annehmen, dass sie gegen diese AGB oder geltendes Recht verstossen.',
+            'Du bleibst für Inhalte verantwortlich, die du einreichst, etwa Bewertungen, Profilinformationen, Reisenotizen und andere nutzergenerierte Inhalte.',
+            'Du gewährst uns eine nicht-exklusive, weltweite, lizenzgebührenfreie Lizenz, diese Inhalte zu hosten, zu speichern, anzuzeigen, zu vervielfältigen, anzupassen und zu nutzen, soweit dies für Betrieb, Verbesserung und Bewerbung von Drite Guide erforderlich ist.',
+            'Wir können Inhalte entfernen oder einschränken, wenn wir vernünftig annehmen, dass sie gegen diese AGB oder geltendes Recht verstossen.',
           ],
         },
         {
           title: '7. Ortsinformationen',
           body: [
-            'Beschreibungen, Kategorien, Standorte, Bewertungen, Oeffnungszeiten, Kontaktdaten, Preise und Reiseinformationen koennen unvollstaendig, veraltet oder falsch sein.',
-            'Wichtige Informationen solltest du direkt beim jeweiligen Ort, Anbieter, der zustaendigen Behoerde oder dem Kartendienst pruefen.',
+            'Beschreibungen, Kategorien, Standorte, Bewertungen, Öffnungszeiten, Kontaktdaten, Preise und Reiseinformationen können unvollständig, veraltet oder falsch sein.',
+            'Wichtige Informationen solltest du direkt beim jeweiligen Ort, Anbieter, der zuständigen Behörde oder dem Kartendienst prüfen.',
           ],
         },
         {
           title: '8. Drittanbieter',
           body: [
-            'Drite Guide kann Drittanbieter-Dienste nutzen oder verlinken, etwa Karten, Hosting, Authentifizierung, Analyse, E-Mail-Versand, bei Einfuehrung Zahlungsanbieter oder externe Websites.',
-            'Wir sind nicht verantwortlich fuer Inhalte, Verfuegbarkeit, Bedingungen, Datenschutzpraktiken, Preise, Buchungen, Routen oder Leistungen Dritter.',
+            'Drite Guide kann Drittanbieter-Dienste nutzen oder verlinken, etwa Karten, Hosting, Authentifizierung, Analyse, E-Mail-Versand, bei Einführung Zahlungsanbieter oder externe Websites.',
+            'Wir sind nicht verantwortlich für Inhalte, Verfügbarkeit, Bedingungen, Datenschutzpraktiken, Preise, Buchungen, Routen oder Leistungen Dritter.',
           ],
         },
         {
           title: '9. Geistiges Eigentum',
           body: [
-            'Drite Guide einschliesslich Software, Design, Marke, Logo, Layout, Texten, Datenbanken und Originalinhalten gehoert uns oder ist an uns lizenziert.',
-            'Du darfst ohne gesetzliche Erlaubnis oder unsere schriftliche Zustimmung keine Teile der App kopieren, verbreiten, veraendern, reverse engineeren, verkaufen, vermieten oder verwerten.',
+            'Drite Guide einschliesslich Software, Design, Marke, Logo, Layout, Texten, Datenbanken und Originalinhalten gehört uns oder ist an uns lizenziert.',
+            'Du darfst ohne gesetzliche Erlaubnis oder unsere schriftliche Zustimmung keine Teile der App kopieren, verbreiten, verändern, reverse engineeren, verkaufen, vermieten oder verwerten.',
           ],
         },
         {
-          title: '10. Verfuegbarkeit und Aenderungen',
+          title: '10. Verfügbarkeit und Änderungen',
           body: [
-            'Wir koennen Drite Guide jederzeit aktualisieren, aendern, aussetzen oder einstellen. Wir garantieren keine unterbrechungsfreie oder fehlerfreie Verfuegbarkeit.',
+            'Wir können Drite Guide jederzeit aktualisieren, ändern, aussetzen oder einstellen. Wir garantieren keine unterbrechungsfreie oder fehlerfreie Verfügbarkeit.',
           ],
         },
         {
-          title: '11. Gewaehrleistung und Haftung',
+          title: '11. Gewährleistung und Haftung',
           body: [
-            'Drite Guide wird "wie besehen" und "wie verfuegbar" bereitgestellt. Soweit gesetzlich zulaessig, schliessen wir Gewaehrleistungen zu Richtigkeit, Verfuegbarkeit, Eignung fuer einen bestimmten Zweck und Nichtverletzung aus.',
-            'Soweit gesetzlich zulaessig, haften wir nicht fuer indirekte, zufaellige, besondere, Folge-, Straf- oder Geschaeftsschaeden, einschliesslich entgangener Gewinne, Daten oder Chancen.',
-            'Nichts in diesen AGB beschraenkt eine Haftung, die gesetzlich nicht beschraenkt werden darf, einschliesslich Haftung fuer Vorsatz oder grobe Fahrlaessigkeit, soweit anwendbar.',
+            'Drite Guide wird "wie besehen" und "wie verfügbar" bereitgestellt. Soweit gesetzlich zulässig, schliessen wir Gewährleistungen zu Richtigkeit, Verfügbarkeit, Eignung für einen bestimmten Zweck und Nichtverletzung aus.',
+            'Soweit gesetzlich zulässig, haften wir nicht für indirekte, zufällige, besondere, Folge-, Straf- oder Geschäftsschäden, einschliesslich entgangener Gewinne, Daten oder Chancen.',
+            'Nichts in diesen AGB beschränkt eine Haftung, die gesetzlich nicht beschränkt werden darf, einschliesslich Haftung für Vorsatz oder grobe Fahrlässigkeit, soweit anwendbar.',
           ],
         },
         {
           title: '12. Sperrung und Beendigung',
           body: [
-            'Wir koennen den Zugriff sperren oder beenden, wenn du gegen diese AGB verstoesst, Risiken verursachst, die App missbrauchst, Rechte verletzt oder dies aus rechtlichen, Sicherheits- oder Betriebsgruenden erforderlich ist.',
+            'Wir können den Zugriff sperren oder beenden, wenn du gegen diese AGB verstösst, Risiken verursachst, die App missbrauchst, Rechte verletzt oder dies aus rechtlichen, Sicherheits- oder Betriebsgründen erforderlich ist.',
           ],
         },
         {
           title: '13. Anwendbares Recht',
           body: [
-            'Diese AGB unterliegen schweizerischem Recht, sofern zwingender Verbraucherschutz dir keine zusaetzlichen Rechte gibt oder ein anderes Recht vorschreibt.',
-            'Zwingende Gerichtsstaende und Verbraucherrechte bleiben unberuehrt.',
+            'Diese AGB unterliegen schweizerischem Recht, sofern zwingender Verbraucherschutz dir keine zusätzlichen Rechte gibt oder ein anderes Recht vorschreibt.',
+            'Zwingende Gerichtsstände und Verbraucherrechte bleiben unberührt.',
           ],
         },
         {
           title: '14. App Stores und Plattformregeln',
           body: [
-            'Wenn du Drite Guide ueber einen App Store oder eine Plattform herunterlaedst, koennen zusaetzliche Bedingungen des Store-Betreibers gelten. Diese gelten zwischen dir und dem Store-Betreiber.',
-            'Bei Widerspruechen regeln diese AGB dein Verhaeltnis zu uns und die Store-Bedingungen dein Verhaeltnis zum Store-Betreiber.',
+            'Wenn du Drite Guide über einen App Store oder eine Plattform herunterlädst, können zusätzliche Bedingungen des Store-Betreibers gelten. Diese gelten zwischen dir und dem Store-Betreiber.',
+            'Bei Widersprüchen regeln diese AGB dein Verhältnis zu uns und die Store-Bedingungen dein Verhältnis zum Store-Betreiber.',
           ],
         },
         {
-          title: '15. Aenderungen dieser AGB',
+          title: '15. Änderungen dieser AGB',
           body: [
-            'Wir koennen diese AGB aktualisieren, um rechtliche, technische oder geschaeftliche Aenderungen abzubilden. Bei wesentlichen Aenderungen informieren wir angemessen, soweit dies erforderlich ist.',
+            'Wir können diese AGB aktualisieren, um rechtliche, technische oder geschäftliche Änderungen abzubilden. Bei wesentlichen Änderungen informieren wir angemessen, soweit dies erforderlich ist.',
             'Die weitere Nutzung nach Inkrafttreten aktualisierter AGB bedeutet, dass du sie akzeptierst, sofern zwingendes Recht kein anderes Verfahren verlangt.',
           ],
         },
         {
           title: '16. Abtretung',
           body: [
-            'Du darfst Rechte oder Pflichten aus diesen AGB ohne unsere vorherige schriftliche Zustimmung nicht abtreten oder uebertragen.',
-            'Wir duerfen Rechte und Pflichten uebertragen, wenn sich Eigentum, Struktur, Dienstleister oder Betreibereinheit von Drite Guide aendern, sofern deine zwingenden Rechte geschuetzt bleiben.',
+            'Du darfst Rechte oder Pflichten aus diesen AGB ohne unsere vorherige schriftliche Zustimmung nicht abtreten oder übertragen.',
+            'Wir dürfen Rechte und Pflichten übertragen, wenn sich Eigentum, Struktur, Dienstleister oder Betreibereinheit von Drite Guide ändern, sofern deine zwingenden Rechte geschützt bleiben.',
           ],
         },
         {
-          title: '17. Hoehere Gewalt',
+          title: '17. Höhere Gewalt',
           body: [
-            'Wir sind nicht verantwortlich fuer Verzoegerungen oder Ausfaelle durch Ereignisse ausserhalb unserer zumutbaren Kontrolle, einschliesslich Ausfaelle, Cybervorfaelle, Providerfehler, Naturereignisse, Behoerdenmassnahmen, Arbeitskonflikte oder Internet- und Infrastrukturstoerungen.',
+            'Wir sind nicht verantwortlich für Verzögerungen oder Ausfälle durch Ereignisse ausserhalb unserer zumutbaren Kontrolle, einschliesslich Ausfälle, Cybervorfälle, Providerfehler, Naturereignisse, Behördenmassnahmen, Arbeitskonflikte oder Internet- und Infrastrukturstörungen.',
           ],
         },
         {
           title: '18. Salvatorische Klausel und kein Verzicht',
           body: [
-            'Wenn ein Teil dieser AGB unwirksam oder undurchsetzbar ist, bleiben die uebrigen Teile im gesetzlich zulaessigen Umfang wirksam.',
+            'Wenn ein Teil dieser AGB unwirksam oder undurchsetzbar ist, bleiben die übrigen Teile im gesetzlich zulässigen Umfang wirksam.',
             'Wenn wir ein Recht nicht sofort durchsetzen, bedeutet das keinen Verzicht auf dieses Recht.',
           ],
         },
@@ -535,53 +535,53 @@ export const legalCopy = {
     },
     de: {
       title: 'Cookie-Richtlinie',
-      heroTitle: 'Cookies und aehnliche Technologien',
+      heroTitle: 'Cookies und ähnliche Technologien',
       heroSubtitle:
-        'Wie Drite Guide Cookies, lokalen Speicher, SDKs, Berechtigungen und aehnliche Technologien nutzt.',
+        'Wie Drite Guide Cookies, lokalen Speicher, SDKs, Berechtigungen und ähnliche Technologien nutzt.',
       sections: [
-        { title: 'Gueltig ab', body: [EFFECTIVE_DATE] },
+        { title: 'Gültig ab', body: [EFFECTIVE_DATE] },
         {
           title: '1. Geltungsbereich',
           body: [
-            'Diese Cookie-Richtlinie gilt fuer Drite Guide Websites, Webviews, mobilen App-Speicher, Geraeteberechtigungen, SDKs, Kennungen, Analyse- und aehnliche Technologien.',
-            'In einer mobilen App koennen aehnliche Technologien lokalen Speicher, sichere Token-Speicherung, SDKs, Geraetekennungen, Push-Token, Pixel und Analysewerkzeuge umfassen.',
+            'Diese Cookie-Richtlinie gilt für Drite Guide Websites, Webviews, mobilen App-Speicher, Geräteberechtigungen, SDKs, Kennungen, Analyse- und ähnliche Technologien.',
+            'In einer mobilen App können ähnliche Technologien lokalen Speicher, sichere Token-Speicherung, SDKs, Gerätekennungen, Push-Token, Pixel und Analysewerkzeuge umfassen.',
           ],
         },
         {
           title: '2. Kategorien',
           body: [
-            'Notwendige Technologien: erforderlich fuer Login, Authentifizierung, Sicherheit, Spracheinstellungen, Kontositzungen, gespeicherte Praeferenzen und grundlegenden App-Betrieb.',
-            'Funktionale Technologien: merken Praeferenzen wie Sprache, Benachrichtigungseinstellungen, lokal gespeicherte Orte oder Oberflaechenauswahl.',
-            'Analyse und Diagnose: helfen uns, Nutzung, Leistung, Abstuerze und Zuverlaessigkeit zu verstehen, soweit aktiviert und rechtlich zulaessig.',
-            'Karten- und Standorttechnologien: unterstuetzen Karten, Orte in der Naehe, Navigation und standortbasierte Funktionen, wenn du die Erlaubnis erteilst.',
-            'Marketing- oder Werbetechnologien: Wir beschreiben derzeit keine Werbe-Cookies als Teil der Kern-App. Wenn wir sie einfuehren, aktualisieren wir diese Richtlinie und holen erforderliche Einwilligungen ein.',
+            'Notwendige Technologien: erforderlich für Login, Authentifizierung, Sicherheit, Spracheinstellungen, Kontositzungen, gespeicherte Präferenzen und grundlegenden App-Betrieb.',
+            'Funktionale Technologien: merken Präferenzen wie Sprache, Benachrichtigungseinstellungen, lokal gespeicherte Orte oder Oberflächenauswahl.',
+            'Analyse und Diagnose: helfen uns, Nutzung, Leistung, Abstürze und Zuverlässigkeit zu verstehen, soweit aktiviert und rechtlich zulässig.',
+            'Karten- und Standorttechnologien: unterstützen Karten, Orte in der Nähe, Navigation und standortbasierte Funktionen, wenn du die Erlaubnis erteilst.',
+            'Marketing- oder Werbetechnologien: Wir beschreiben derzeit keine Werbe-Cookies als Teil der Kern-App. Wenn wir sie einführen, aktualisieren wir diese Richtlinie und holen erforderliche Einwilligungen ein.',
           ],
         },
         {
           title: '3. Einwilligung',
           body: [
-            'Wenn anwendbares Recht eine Einwilligung fuer nicht notwendige Cookies oder aehnliche Technologien verlangt, holen wir sie vor deren Nutzung ein.',
-            'Unbedingt notwendige Technologien koennen ohne separate Einwilligung genutzt werden, wenn sie fuer einen von dir angeforderten Dienst, die Sicherheit der App oder das Speichern deiner Datenschutzauswahl erforderlich sind.',
+            'Wenn anwendbares Recht eine Einwilligung für nicht notwendige Cookies oder ähnliche Technologien verlangt, holen wir sie vor deren Nutzung ein.',
+            'Unbedingt notwendige Technologien können ohne separate Einwilligung genutzt werden, wenn sie für einen von dir angeforderten Dienst, die Sicherheit der App oder das Speichern deiner Datenschutzauswahl erforderlich sind.',
           ],
         },
         {
           title: '4. Auswahl verwalten',
           body: [
-            'Du kannst App-Berechtigungen wie Standort, Benachrichtigungen, Kamera, Fotos und Speicher in deinen Geraeteeinstellungen verwalten.',
-            'Einige Praeferenzen kannst du in Drite Guide verwalten, etwa Sprache und Benachrichtigungen. Browser-Cookies lassen sich meist in den Browser-Einstellungen verwalten.',
-            'Das Deaktivieren notwendiger Technologien kann Login, gespeicherte Praeferenzen, Karten oder andere App-Funktionen beeintraechtigen.',
+            'Du kannst App-Berechtigungen wie Standort, Benachrichtigungen, Kamera, Fotos und Speicher in deinen Geräteeinstellungen verwalten.',
+            'Einige Präferenzen kannst du in Drite Guide verwalten, etwa Sprache und Benachrichtigungen. Browser-Cookies lassen sich meist in den Browser-Einstellungen verwalten.',
+            'Das Deaktivieren notwendiger Technologien kann Login, gespeicherte Präferenzen, Karten oder andere App-Funktionen beeinträchtigen.',
           ],
         },
         {
           title: '5. Drittanbieter-Technologien',
           body: [
-            'Drittanbieter koennen Technologien fuer Hosting, Authentifizierung, E-Mail-Versand, Karten, Analyse, Diagnose oder Benachrichtigungen betreiben.',
-            'Wenn Drittanbieter eigenstaendig handeln, koennen ihre eigenen Richtlinien zusaetzlich gelten.',
+            'Drittanbieter können Technologien für Hosting, Authentifizierung, E-Mail-Versand, Karten, Analyse, Diagnose oder Benachrichtigungen betreiben.',
+            'Wenn Drittanbieter eigenständig handeln, können ihre eigenen Richtlinien zusätzlich gelten.',
           ],
         },
         {
           title: '6. Kontakt',
-          body: [`Fragen zu Cookies oder aehnlichen Technologien kannst du senden an:\n${LEGAL_CONTACT}`],
+          body: [`Fragen zu Cookies oder ähnlichen Technologien kannst du senden an:\n${LEGAL_CONTACT}`],
         },
       ],
     },
@@ -654,7 +654,7 @@ export const legalCopy = {
       heroTitle: 'Impressum',
       heroSubtitle: 'Angaben zu Anbieter, Kontakt, Urheberrecht und Verantwortlichkeit.',
       sections: [
-        { title: 'Gueltig ab', body: [EFFECTIVE_DATE] },
+        { title: 'Gültig ab', body: [EFFECTIVE_DATE] },
         {
           title: '1. Anbieter',
           body: [
@@ -664,48 +664,48 @@ export const legalCopy = {
           ],
         },
         {
-          title: '2. Kontakt fuer Rechtliches',
+          title: '2. Kontakt für Rechtliches',
           body: [LEGAL_CONTACT],
         },
         {
           title: '3. Support',
           body: [
-            'Fuer rechtliche Anliegen, Datenschutz- und Supportanfragen nutze support@driteguide.com. Bitte gib genug Informationen an, damit wir deine Anfrage zuordnen und angemessen beantworten koennen.',
+            'Für rechtliche Anliegen, Datenschutz- und Supportanfragen nutze support@driteguide.com. Bitte gib genug Informationen an, damit wir deine Anfrage zuordnen und angemessen beantworten können.',
           ],
         },
         {
           title: '4. Unternehmens- und Steuerangaben',
           body: [
-            'Wenn Handelsregistereintrag, Rechtsform, MWST-Nummer oder vollstaendige Geschaeftsadresse fuer die Betreibereinheit rechtlich erforderlich oder verfuegbar werden, wird dieses Impressum aktualisiert.',
-            'Wenn Drite Guide als Einzelprojekt ohne Registereintrag betrieben wird, ist die oben genannte verantwortliche Person die Kontaktstelle fuer rechtliche Hinweise.',
+            'Wenn Handelsregistereintrag, Rechtsform, MWST-Nummer oder vollständige Geschäftsadresse für die Betreibereinheit rechtlich erforderlich oder verfügbar werden, wird dieses Impressum aktualisiert.',
+            'Wenn Drite Guide als Einzelprojekt ohne Registereintrag betrieben wird, ist die oben genannte verantwortliche Person die Kontaktstelle für rechtliche Hinweise.',
           ],
         },
         {
-          title: '5. Verantwortung fuer Inhalte',
+          title: '5. Verantwortung für Inhalte',
           body: [
-            'Wir bemuehen uns, Informationen in Drite Guide nuetzlich, richtig und aktuell zu halten. Ortsinformationen, Beschreibungen, Routen, Preise, Oeffnungszeiten, Kontaktdaten und externe Inhalte koennen sich jedoch aendern oder Fehler enthalten.',
-            'Nutzer sollten wichtige Informationen direkt beim jeweiligen Ort, Anbieter, der zustaendigen Behoerde oder dem Drittanbieterdienst pruefen.',
+            'Wir bemühen uns, Informationen in Drite Guide nützlich, richtig und aktuell zu halten. Ortsinformationen, Beschreibungen, Routen, Preise, Öffnungszeiten, Kontaktdaten und externe Inhalte können sich jedoch ändern oder Fehler enthalten.',
+            'Nutzer sollten wichtige Informationen direkt beim jeweiligen Ort, Anbieter, der zuständigen Behörde oder dem Drittanbieterdienst prüfen.',
           ],
         },
         {
           title: '6. Externe Links und Dienste',
           body: [
             'Drite Guide kann auf Drittanbieter-Websites, Kartendienste, Buchungsanbieter, Unternehmen und andere externe Dienste verlinken oder deren Inhalte anzeigen.',
-            'Wir sind nicht verantwortlich fuer Inhalte, Verfuegbarkeit, Bedingungen, Datenschutzpraktiken oder Leistungen Dritter.',
+            'Wir sind nicht verantwortlich für Inhalte, Verfügbarkeit, Bedingungen, Datenschutzpraktiken oder Leistungen Dritter.',
           ],
         },
         {
           title: '7. Urheberrecht und Marken',
           body: [
-            'Texte, Bilder, Logos, Branding, UI-Designs, Datenbanken, Software und andere Materialien in Drite Guide sind urheber-, marken-, datenbank- und sonstig immaterialgueterrechtlich geschuetzt, sofern nicht anders angegeben.',
-            'Unbefugtes Kopieren, Verbreiten, Veraendern, Scraping oder kommerzielle Nutzung ist untersagt.',
+            'Texte, Bilder, Logos, Branding, UI-Designs, Datenbanken, Software und andere Materialien in Drite Guide sind urheber-, marken-, datenbank- und sonstig immaterialgüterrechtlich geschützt, sofern nicht anders angegeben.',
+            'Unbefugtes Kopieren, Verbreiten, Verändern, Scraping oder kommerzielle Nutzung ist untersagt.',
           ],
         },
         {
           title: '8. Streitbeilegung',
           body: [
-            'Wir moechten Anliegen bevorzugt direkt klaeren. Kontaktiere uns zuerst unter support@driteguide.com.',
-            'Zwingende Verbraucherrechte und zwingende Gerichtsstaende bleiben unberuehrt.',
+            'Wir möchten Anliegen bevorzugt direkt klären. Kontaktiere uns zuerst unter support@driteguide.com.',
+            'Zwingende Verbraucherrechte und zwingende Gerichtsstände bleiben unberührt.',
           ],
         },
       ],
