@@ -20,6 +20,8 @@ import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationsContext';
 import { useTranslation } from '../context/TranslationContext';
 import colors from '../theme/colors';
+import { acceptFollowRequest, declineFollowRequest } from '../services/profileService';
+import { getSupabaseErrorMessage } from '../services/supabaseService';
 
 const MESSAGE_KEY_BY_TYPE = {
   trip_invite: 'notificationInbox.tripInvite',
@@ -29,7 +31,12 @@ const MESSAGE_KEY_BY_TYPE = {
   trip_member_left: 'notificationInbox.tripMemberLeft',
   trip_member_removed: 'notificationInbox.tripMemberRemoved',
   new_follower: 'notificationInbox.newFollower',
+  follow_request: 'notificationInbox.followRequest',
+  follow_request_accepted: 'notificationInbox.followRequestAccepted',
 };
+
+// Types that open the other person's profile.
+const OPENS_PROFILE = new Set(['new_follower', 'follow_request', 'follow_request_accepted']);
 
 const ICON_BY_TYPE = {
   trip_invite: 'mail-outline',
@@ -39,6 +46,8 @@ const ICON_BY_TYPE = {
   trip_member_left: 'exit-outline',
   trip_member_removed: 'remove-circle-outline',
   new_follower: 'person-add-outline',
+  follow_request: 'person-add-outline',
+  follow_request_accepted: 'people-outline',
 };
 
 // Types whose trip the user can still open.
@@ -59,7 +68,14 @@ function getTimeAgo(createdAt, t) {
 export default function NotificationsScreen() {
   const navigation = useNavigation();
   const { t } = useTranslation();
-  const { getTripInvites, getTrips, acceptTripInvite, declineTripInvite, refreshTrips } = useAuth();
+  const {
+    currentUser,
+    getTripInvites,
+    getTrips,
+    acceptTripInvite,
+    declineTripInvite,
+    refreshTrips,
+  } = useAuth();
   const {
     notifications,
     isLoading,
@@ -70,6 +86,7 @@ export default function NotificationsScreen() {
     removeNotification,
   } = useNotifications();
   const [respondingTripId, setRespondingTripId] = useState(null);
+  const [respondingFollowId, setRespondingFollowId] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const pendingInviteIds = new Set(getTripInvites().map((trip) => String(trip.id)));
   const acceptedTripIds = new Set(getTrips().map((trip) => String(trip.id)));
@@ -100,6 +117,30 @@ export default function NotificationsScreen() {
     }
   };
 
+  // Accepting turns the request into "X started following you"; declining
+  // removes it. The database updates the notification in both cases.
+  const handleFollowRequest = async (item, accept) => {
+    if (!item.actor_id || !currentUser?.id) return;
+
+    setRespondingFollowId(item.id);
+
+    try {
+      if (accept) {
+        await acceptFollowRequest(item.actor_id, currentUser.id);
+      } else {
+        await declineFollowRequest(item.actor_id, currentUser.id);
+      }
+    } catch (error) {
+      Alert.alert(
+        t('notificationInbox.followRequestFailed'),
+        getSupabaseErrorMessage(error, t('notificationInbox.followRequestFailed'))
+      );
+    } finally {
+      setRespondingFollowId(null);
+      refreshNotifications();
+    }
+  };
+
   // A notification stays unread until the user opens it, ticks it, or uses
   // "mark all as read" in the header.
   const handleOpen = (item) => {
@@ -107,7 +148,7 @@ export default function NotificationsScreen() {
       setNotificationRead(item.id, true);
     }
 
-    if (item.type === 'new_follower' && item.actor?.username) {
+    if (OPENS_PROFILE.has(item.type) && item.actor?.username) {
       navigation.navigate('Profile', { username: item.actor.username, profile: item.actor });
       return;
     }
@@ -170,6 +211,35 @@ export default function NotificationsScreen() {
       <Text style={styles.stateText}>
         {acceptedTripIds.has(tripId) ? t('notificationInbox.accepted') : t('notificationInbox.noLongerOpen')}
       </Text>
+    );
+  };
+
+  const renderFollowRequest = (item) => {
+    const isResponding = respondingFollowId === item.id;
+
+    return (
+      <View style={styles.inviteButtons}>
+        <TouchableOpacity
+          style={[styles.inviteButton, styles.inviteAccept]}
+          activeOpacity={0.88}
+          disabled={Boolean(respondingFollowId)}
+          onPress={() => handleFollowRequest(item, true)}
+        >
+          {isResponding ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Text style={styles.inviteAcceptText}>{t('tripInvites.accept')}</Text>
+          )}
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.inviteButton, styles.inviteDecline]}
+          activeOpacity={0.88}
+          disabled={Boolean(respondingFollowId)}
+          onPress={() => handleFollowRequest(item, false)}
+        >
+          <Text style={styles.inviteDeclineText}>{t('tripInvites.decline')}</Text>
+        </TouchableOpacity>
+      </View>
     );
   };
 
@@ -258,6 +328,7 @@ export default function NotificationsScreen() {
                   <Text style={[styles.itemText, isUnread && styles.itemTextUnread]}>{message}</Text>
                   <Text style={styles.itemTime}>{getTimeAgo(item.created_at, t)}</Text>
                   {item.type === 'trip_invite' ? renderInviteState(item) : null}
+                  {item.type === 'follow_request' ? renderFollowRequest(item) : null}
                 </View>
 
                 <TouchableOpacity

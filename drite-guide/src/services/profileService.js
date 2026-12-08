@@ -66,15 +66,21 @@ function pickProfileMetadata(authUser, fallback = {}) {
   };
 }
 
-async function countRows(tableName, columnName, value) {
+async function countRows(tableName, columnName, value, extraFilters = {}) {
   if (!value) {
     return 0;
   }
 
-  const { count, error } = await supabase
+  let query = supabase
     .from(tableName)
     .select('*', { count: 'exact', head: true })
     .eq(columnName, value);
+
+  Object.entries(extraFilters).forEach(([key, filterValue]) => {
+    query = query.eq(key, filterValue);
+  });
+
+  const { count, error } = await query;
 
   if (error) {
     return 0;
@@ -109,23 +115,27 @@ async function getProfileStats(profileId) {
   return { savedPlacesCount, tripsCount };
 }
 
-async function isFollowingProfile(currentUserId, targetUserId) {
-  if (!currentUserId || !targetUserId || currentUserId === targetUserId) {
-    return false;
+const ACCEPTED = { status: 'accepted' };
+
+// Following is a request: 'pending' until the other person accepts it,
+// then 'accepted'. Returns null when there is no follow either way.
+async function getFollowStatus(followerId, followingId) {
+  if (!followerId || !followingId || followerId === followingId) {
+    return null;
   }
 
   const { data, error } = await supabase
     .from('user_followers')
-    .select('following_id')
-    .eq('follower_id', currentUserId)
-    .eq('following_id', targetUserId)
+    .select('status')
+    .eq('follower_id', followerId)
+    .eq('following_id', followingId)
     .maybeSingle();
 
-  if (error) {
-    return false;
+  if (error || !data) {
+    return null;
   }
 
-  return Boolean(data);
+  return data.status || 'accepted';
 }
 
 export async function hydrateProfile(profile, currentUserId = null, authUser = null) {
@@ -138,12 +148,14 @@ export async function hydrateProfile(profile, currentUserId = null, authUser = n
     followersCount,
     followingCount,
     { savedPlacesCount, tripsCount },
-    isFollowing,
+    followStatus,
+    followsYouStatus,
   ] = await Promise.all([
-    countRows('user_followers', 'following_id', profileId),
-    countRows('user_followers', 'follower_id', profileId),
+    countRows('user_followers', 'following_id', profileId, ACCEPTED),
+    countRows('user_followers', 'follower_id', profileId, ACCEPTED),
     getProfileStats(profileId),
-    isFollowingProfile(currentUserId, profileId),
+    getFollowStatus(currentUserId, profileId),
+    getFollowStatus(profileId, currentUserId),
   ]);
 
   return {
@@ -155,7 +167,12 @@ export async function hydrateProfile(profile, currentUserId = null, authUser = n
     following_count: followingCount,
     saved_places_count: savedPlacesCount,
     trips_count: tripsCount,
-    is_following: isFollowing,
+    follow_status: followStatus,
+    is_following: followStatus === 'accepted',
+    is_follow_requested: followStatus === 'pending',
+    // This person asked to follow the current user and is waiting.
+    has_requested_to_follow_you: followsYouStatus === 'pending',
+    follows_you: followsYouStatus === 'accepted',
   };
 }
 
@@ -170,11 +187,15 @@ async function hydrateProfileList(profiles, currentUserId = null) {
   }
 
   const [followerRows, followingRows] = await Promise.all([
-    supabase.from('user_followers').select('following_id').in('following_id', ids),
+    supabase
+      .from('user_followers')
+      .select('following_id')
+      .eq('status', 'accepted')
+      .in('following_id', ids),
     currentUserId
       ? supabase
           .from('user_followers')
-          .select('following_id')
+          .select('following_id,status')
           .eq('follower_id', currentUserId)
           .in('following_id', ids)
       : Promise.resolve({ data: [] }),
@@ -184,8 +205,8 @@ async function hydrateProfileList(profiles, currentUserId = null) {
   (followerRows.data || []).forEach(({ following_id: id }) => {
     followerCountById.set(id, (followerCountById.get(id) || 0) + 1);
   });
-  const followedIds = new Set(
-    (followingRows.data || []).map(({ following_id: id }) => id)
+  const followStatusById = new Map(
+    (followingRows.data || []).map((row) => [row.following_id, row.status || 'accepted'])
   );
 
   return items.map((profile) => {
@@ -195,7 +216,9 @@ async function hydrateProfileList(profiles, currentUserId = null) {
       ...profile,
       id,
       followers_count: followerCountById.get(id) || 0,
-      is_following: id !== currentUserId && followedIds.has(id),
+      follow_status: id !== currentUserId ? followStatusById.get(id) || null : null,
+      is_following: id !== currentUserId && followStatusById.get(id) === 'accepted',
+      is_follow_requested: id !== currentUserId && followStatusById.get(id) === 'pending',
     };
   });
 }
@@ -581,7 +604,10 @@ export async function followProfile(username, currentUserId) {
       following_id: targetProfile.id,
     });
 
-  throwIfSupabaseError(error, 'Could not follow this user.');
+  // A request that already exists is fine: the user tapped twice.
+  if (error && error.code !== '23505') {
+    throwIfSupabaseError(error, 'Could not follow this user.');
+  }
   return getProfileByUsername(username, currentUserId);
 }
 
@@ -621,6 +647,7 @@ export async function getProfileConnections(username, listType, currentUserId = 
     .from('user_followers')
     .select(`${targetColumn}, created_at`)
     .eq(filterColumn, profile.id)
+    .eq('status', 'accepted')
     .order('created_at', { ascending: false });
 
   throwIfSupabaseError(error, 'Could not load connections.');
@@ -644,4 +671,54 @@ export async function getProfileConnections(username, listType, currentUserId = 
   const orderedProfiles = targetIds.map((id) => profileById.get(id)).filter(Boolean);
 
   return hydrateProfileList(orderedProfiles, currentUserId);
+}
+
+// The current user answers someone's follow request, or removes a follower.
+export async function acceptFollowRequest(followerId, currentUserId) {
+  assertSupabaseConfigured();
+
+  const { data, error } = await supabase
+    .from('user_followers')
+    .update({ status: 'accepted' })
+    .eq('follower_id', followerId)
+    .eq('following_id', currentUserId)
+    .select('status');
+
+  throwIfSupabaseError(error, 'Could not accept this follow request.');
+
+  if (!data || data.length === 0) {
+    throw new Error('This follow request no longer exists.');
+  }
+}
+
+export async function declineFollowRequest(followerId, currentUserId) {
+  assertSupabaseConfigured();
+
+  const { error } = await supabase
+    .from('user_followers')
+    .delete()
+    .eq('follower_id', followerId)
+    .eq('following_id', currentUserId);
+
+  throwIfSupabaseError(error, 'Could not decline this follow request.');
+}
+
+export const removeFollower = declineFollowRequest;
+
+export async function getPendingFollowRequests(currentUserId) {
+  assertSupabaseConfigured();
+
+  if (!currentUserId) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from('user_followers')
+    .select('follower_id, created_at')
+    .eq('following_id', currentUserId)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false });
+
+  throwIfSupabaseError(error, 'Could not load follow requests.');
+  return data || [];
 }

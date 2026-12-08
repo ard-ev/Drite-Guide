@@ -14,14 +14,17 @@ export function openSavedTrips() {
   });
 }
 
-// Opens what a tapped push notification is about: the trip, the new
-// follower's profile, or else the notifications list.
+// Opens what a tapped push notification is about: the trip, the other
+// person's profile, or else the notifications list (where follow requests
+// are accepted or declined).
 export function openFromPushNotification(data) {
   if (!navigationRef.isReady() || !data) {
     return;
   }
 
-  if (data.type === 'new_follower' && data.actorUsername) {
+  const opensProfile = ['new_follower', 'follow_request_accepted'];
+
+  if (opensProfile.includes(data.type) && data.actorUsername) {
     navigationRef.navigate('Account', {
       screen: 'Profile',
       params: { username: data.actorUsername },

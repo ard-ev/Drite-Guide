@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   ScrollView,
   RefreshControl,
   StyleSheet,
@@ -89,7 +90,21 @@ export default function FollowersScreen() {
     });
   };
 
-  const handleToggleFollow = async (user) => {
+  // Unfollowing asks first; withdrawing a request or sending one does not.
+  const handleToggleFollow = (user) => {
+    if (user?.is_following) {
+      const name = `@${normalizeUsername(user.username)}`;
+      Alert.alert(t('profile.unfollowTitle', { name }), t('profile.unfollowText'), [
+        { text: t('profile.keep'), style: 'cancel' },
+        { text: t('profile.unfollow'), style: 'destructive', onPress: () => changeFollow(user) },
+      ]);
+      return;
+    }
+
+    changeFollow(user);
+  };
+
+  const changeFollow = async (user) => {
     const targetUsername = normalizeUsername(user?.username);
 
     if (!isLoggedIn || !targetUsername || updatingUsername) {
@@ -106,25 +121,26 @@ export default function FollowersScreen() {
     setUpdatingUsername(targetUsername);
 
     const previousFollowers = followers;
-    const nextIsFollowing = !user.is_following;
+    // Following sends a request; tapping again withdraws it or unfollows.
+    const shouldFollow = !user.is_following && !user.is_follow_requested;
 
     setFollowers((currentFollowers) =>
       currentFollowers.map((follower) =>
         normalizeUsername(follower.username) === targetUsername
           ? {
               ...follower,
-              is_following: nextIsFollowing,
-              followers_count: Math.max(
-                0,
-                (follower.followers_count || 0) + (nextIsFollowing ? 1 : -1)
-              ),
+              is_following: false,
+              is_follow_requested: shouldFollow,
+              followers_count: user.is_following
+                ? Math.max(0, (follower.followers_count || 0) - 1)
+                : follower.followers_count,
             }
           : follower
       )
     );
 
     try {
-      const updatedProfile = nextIsFollowing
+      const updatedProfile = shouldFollow
         ? await followProfile(targetUsername, currentUser.id)
         : await unfollowProfile(targetUsername, currentUser.id);
 
@@ -174,7 +190,7 @@ export default function FollowersScreen() {
           <TouchableOpacity
             style={[
               styles.followButton,
-              user.is_following && styles.followButtonActive,
+              (user.is_following || user.is_follow_requested) && styles.followButtonActive,
               updatingUsername === targetUsername && styles.followButtonDisabled,
             ]}
             activeOpacity={0.85}
@@ -187,14 +203,16 @@ export default function FollowersScreen() {
             <Text
               style={[
                 styles.followButtonText,
-                user.is_following && styles.followButtonTextActive,
+                (user.is_following || user.is_follow_requested) && styles.followButtonTextActive,
               ]}
             >
               {updatingUsername === targetUsername
                 ? '...'
                 : user.is_following
                   ? t('common.following')
-                  : t('common.follow')}
+                  : user.is_follow_requested
+                    ? t('profile.requested')
+                    : t('common.follow')}
             </Text>
           </TouchableOpacity>
         ) : null}

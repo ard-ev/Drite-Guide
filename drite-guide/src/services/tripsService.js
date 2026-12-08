@@ -354,9 +354,16 @@ export async function updateTrip(tripId, userId, payload) {
     })
     .eq('id', tripId)
     .select('*')
-    .single();
+    .maybeSingle();
 
   throwIfSupabaseError(error, 'Trip update failed.');
+
+  // No row back means the database did not let this user change the trip
+  // (for example the invitation is not accepted yet, or they were removed).
+  if (!data) {
+    throw new Error('You can no longer edit this trip. Pull down to refresh it.');
+  }
+
   return hydrateTrip(data);
 }
 
@@ -523,8 +530,16 @@ export async function getTripInviteCandidates(currentUserId) {
   const profileId = await getAuthenticatedProfileId(currentUserId);
 
   const [followingResult, followersResult] = await Promise.all([
-    supabase.from('user_followers').select('following_id').eq('follower_id', profileId),
-    supabase.from('user_followers').select('follower_id').eq('following_id', profileId),
+    supabase
+      .from('user_followers')
+      .select('following_id')
+      .eq('follower_id', profileId)
+      .eq('status', 'accepted'),
+    supabase
+      .from('user_followers')
+      .select('follower_id')
+      .eq('following_id', profileId)
+      .eq('status', 'accepted'),
   ]);
 
   throwIfSupabaseError(followingResult.error, 'Could not load your friends.');

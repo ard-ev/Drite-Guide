@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   View,
   Platform,
   Text,
@@ -18,6 +19,8 @@ import ProfileAvatar from '../components/ProfileAvatar';
 import { DEFAULT_PROFILE_PICTURE_URL } from '../config/assets';
 import { useAuth } from '../context/AuthContext';
 import {
+  acceptFollowRequest,
+  declineFollowRequest,
   followProfile,
   getProfileByUsername,
   unfollowProfile,
@@ -69,6 +72,9 @@ export default function ProfileScreen() {
       normalizeUsername(profile?.username || username);
   const canShowFollowButton = !!profile && !isOwnProfile;
   const isFollowing = !!profile?.is_following;
+  const isFollowRequested = !isFollowing && !!profile?.is_follow_requested;
+  const hasRequestedToFollowYou = !isOwnProfile && !!profile?.has_requested_to_follow_you;
+  const [isAnsweringRequest, setIsAnsweringRequest] = useState(false);
   const displayUsername = normalizeUsername(profile?.username || username);
   const connectionCount =
     connectionMetric === 'followers'
@@ -139,7 +145,30 @@ export default function ProfileScreen() {
     loadProfile();
   }, [isLoggedIn, loadProfile]);
 
-  const handleFollowPress = async () => {
+  const runFollowChange = async (action, optimisticProfile) => {
+    const targetUsername = normalizeUsername(profile?.username || username);
+    const previousProfile = profile;
+
+    setFollowMessage('');
+    setIsFollowLoading(true);
+    setProfile(optimisticProfile);
+
+    try {
+      const refreshedProfile = await action(targetUsername, currentUser.id);
+      setProfile(refreshedProfile);
+    } catch (error) {
+      setProfile(previousProfile);
+      setFollowMessage(
+        getSupabaseErrorMessage(error, t('profile.followError'))
+      );
+    } finally {
+      setIsFollowLoading(false);
+    }
+  };
+
+  // Follow sends a request. Tapping "Requested" withdraws it, tapping
+  // "Following" unfollows; both ask first so a stray tap changes nothing.
+  const handleFollowPress = () => {
     const targetUsername = normalizeUsername(profile?.username || username);
 
     if (!targetUsername || isFollowLoading) {
@@ -151,32 +180,72 @@ export default function ProfileScreen() {
       return;
     }
 
-    setFollowMessage('');
-    setIsFollowLoading(true);
+    const name = `@${targetUsername}`;
 
-    const previousProfile = profile;
-    const nextIsFollowing = !isFollowing;
-    setProfile({
+    if (isFollowing) {
+      Alert.alert(t('profile.unfollowTitle', { name }), t('profile.unfollowText'), [
+        { text: t('profile.keep'), style: 'cancel' },
+        {
+          text: t('profile.unfollow'),
+          style: 'destructive',
+          onPress: () =>
+            runFollowChange(unfollowProfile, {
+              ...profile,
+              is_following: false,
+              is_follow_requested: false,
+              follow_status: null,
+              followers_count: Math.max(0, (profile.followers_count || 0) - 1),
+            }),
+        },
+      ]);
+      return;
+    }
+
+    if (isFollowRequested) {
+      Alert.alert(t('profile.cancelRequestTitle'), '', [
+        { text: t('profile.keep'), style: 'cancel' },
+        {
+          text: t('profile.cancelRequest'),
+          style: 'destructive',
+          onPress: () =>
+            runFollowChange(unfollowProfile, {
+              ...profile,
+              is_follow_requested: false,
+              follow_status: null,
+            }),
+        },
+      ]);
+      return;
+    }
+
+    runFollowChange(followProfile, {
       ...profile,
-      is_following: nextIsFollowing,
-      followers_count: Math.max(
-        0,
-        (profile.followers_count || 0) + (nextIsFollowing ? 1 : -1)
-      ),
+      is_follow_requested: true,
+      follow_status: 'pending',
     });
+  };
+
+  const handleAnswerRequest = async (accept) => {
+    if (!profile?.id || !currentUser?.id || isAnsweringRequest) {
+      return;
+    }
+
+    setIsAnsweringRequest(true);
+    setFollowMessage('');
 
     try {
-      const refreshedProfile = nextIsFollowing
-        ? await followProfile(targetUsername, currentUser.id)
-        : await unfollowProfile(targetUsername, currentUser.id);
-      setProfile(refreshedProfile);
+      if (accept) {
+        await acceptFollowRequest(profile.id, currentUser.id);
+      } else {
+        await declineFollowRequest(profile.id, currentUser.id);
+      }
+      await loadProfile();
     } catch (error) {
-      setProfile(previousProfile);
       setFollowMessage(
-        getSupabaseErrorMessage(error, t('profile.followError'))
+        getSupabaseErrorMessage(error, t('notificationInbox.followRequestFailed'))
       );
     } finally {
-      setIsFollowLoading(false);
+      setIsAnsweringRequest(false);
     }
   };
 
@@ -323,7 +392,7 @@ export default function ProfileScreen() {
               <TouchableOpacity
                 style={[
                   styles.followButton,
-                  isFollowing && styles.followButtonActive,
+                  (isFollowing || isFollowRequested) && styles.followButtonActive,
                   isFollowLoading && styles.followButtonDisabled,
                 ]}
                 activeOpacity={0.85}
@@ -331,25 +400,59 @@ export default function ProfileScreen() {
                 disabled={isFollowLoading}
               >
                 <Ionicons
-                  name={isFollowing ? 'checkmark' : 'person-add-outline'}
+                  name={
+                    isFollowing
+                      ? 'checkmark'
+                      : isFollowRequested
+                        ? 'time-outline'
+                        : 'person-add-outline'
+                  }
                   size={18}
-                  color={isFollowing ? colors.primary : colors.white}
+                  color={isFollowing || isFollowRequested ? colors.primary : colors.white}
                 />
                 <Text
                   style={[
                     styles.followButtonText,
-                    isFollowing && styles.followButtonTextActive,
+                    (isFollowing || isFollowRequested) && styles.followButtonTextActive,
                   ]}
                 >
                   {isFollowLoading
                     ? t('common.updating')
                     : isFollowing
                       ? t('common.following')
+                      : isFollowRequested
+                        ? t('profile.requested')
                       : isLoggedIn
                         ? t('common.follow')
                         : t('profile.followButtonLogin')}
                 </Text>
               </TouchableOpacity>
+            ) : null}
+
+            {hasRequestedToFollowYou ? (
+              <View style={styles.requestCard}>
+                <Text style={styles.requestText}>
+                  {t('profile.wantsToFollowYou', { name: `@${displayUsername}` })}
+                </Text>
+                <View style={styles.requestButtons}>
+                  <TouchableOpacity
+                    style={[styles.requestButton, styles.requestAccept]}
+                    activeOpacity={0.88}
+                    disabled={isAnsweringRequest}
+                    onPress={() => handleAnswerRequest(true)}
+                  >
+                    <Text style={styles.requestAcceptText}>{t('tripInvites.accept')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.requestButton, styles.requestDecline]}
+                    activeOpacity={0.88}
+                    disabled={isAnsweringRequest}
+                    onPress={() => handleAnswerRequest(false)}
+                  >
+                    <Text style={styles.requestDeclineText}>{t('tripInvites.decline')}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
             ) : null}
 
             <View style={styles.statsRow}>
@@ -427,7 +530,12 @@ export default function ProfileScreen() {
                 <View style={styles.savedHintCard}>
                   <Ionicons name="lock-closed-outline" size={18} color="#6B7280" />
                   <Text style={styles.savedHintText}>
-                    {t('profile.savedPlacesFollowHint', { name: `@${displayUsername}` })}
+                    {t(
+                      isFollowRequested
+                        ? 'profile.followRequestSentHint'
+                        : 'profile.savedPlacesFollowHint',
+                      { name: `@${displayUsername}` }
+                    )}
                   </Text>
                 </View>
               ) : isSavedLoading && followedSavedPlaces.length === 0 ? (
@@ -499,6 +607,49 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
 
+  requestCard: {
+    alignSelf: 'stretch',
+    marginTop: 14,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: '#FFF1F1',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 40, 40, 0.18)',
+  },
+  requestText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#222222',
+    textAlign: 'center',
+  },
+  requestButtons: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  requestButton: {
+    flex: 1,
+    minHeight: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  requestAccept: {
+    backgroundColor: colors.primary,
+  },
+  requestAcceptText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  requestDecline: {
+    backgroundColor: '#FFFFFF',
+  },
+  requestDeclineText: {
+    color: '#222222',
+    fontSize: 14,
+    fontWeight: '800',
+  },
   savedHintCard: {
     flexDirection: 'row',
     alignItems: 'center',

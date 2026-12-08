@@ -9,6 +9,14 @@ export function getSupabaseErrorMessage(error, fallbackMessage = 'Something went
     return error;
   }
 
+  // PostgREST's "no row came back" is not something a user can act on.
+  if (
+    error.code === 'PGRST116' ||
+    String(error.message || '').includes('Cannot coerce the result to a single JSON object')
+  ) {
+    return fallbackMessage;
+  }
+
   if (error.message) {
     return error.message;
   }
