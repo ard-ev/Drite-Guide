@@ -66,17 +66,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Plain white tile like the other header buttons (bookmark, edit): no
+  // border, no shadow.
   buttonLight: {
     backgroundColor: '#FFFFFF',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(0, 0, 0, 0.06)',
-    boxShadow: '0 3px 10px rgba(0, 0, 0, 0.06)',
-    elevation: 2,
   },
   buttonDark: {
     backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.28)',
   },
   pressed: {
     opacity: 0.7,
