@@ -16,6 +16,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import ProfileAvatar from '../components/ProfileAvatar';
 import SwipeToDeleteRow from '../components/SwipeToDeleteRow';
+import confirmDelete from '../utils/confirmDelete';
 import { getProfileDisplayName } from '../components/TripFriendPicker';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationsContext';
@@ -175,14 +176,11 @@ export default function NotificationsScreen() {
   };
 
   const handleLongPress = (item) => {
-    Alert.alert(t('notificationInbox.delete'), '', [
-      { text: t('notificationInbox.cancel'), style: 'cancel' },
-      {
-        text: t('notificationInbox.delete'),
-        style: 'destructive',
-        onPress: () => removeNotification(item.id),
-      },
-    ]);
+    confirmDelete({
+      t,
+      title: t('deleteActions.deleteNotificationTitle'),
+      onConfirm: () => removeNotification(item.id),
+    });
   };
 
   const renderInviteState = (item) => {
@@ -314,7 +312,7 @@ export default function NotificationsScreen() {
             return (
               <SwipeToDeleteRow
                 key={item.id}
-                deleteLabel={t('notificationInbox.delete')}
+                deleteLabel={t('common.delete')}
                 isOpen={openSwipeId === item.id}
                 onOpen={() => setOpenSwipeId(item.id)}
                 onClose={() => setOpenSwipeId((current) => (current === item.id ? null : current))}

@@ -22,6 +22,9 @@ import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
 import TripInvitesList from '../components/TripInvitesList';
 import BackButton from '../components/BackButton';
+import DeleteButton from '../components/DeleteButton';
+import SwipeToDeleteRow from '../components/SwipeToDeleteRow';
+import confirmDelete from '../utils/confirmDelete';
 
 export default function SavedScreen({ route }) {
   const navigation = useNavigation();
@@ -36,6 +39,19 @@ export default function SavedScreen({ route }) {
   const { getCityById, getPlaceById } = useAppData();
   const { t, tc, language } = useTranslation();
   const { isRefreshing, refreshApp } = useAppRefresh();
+  // Only one saved place shows its swipe delete button at a time.
+  const [openSwipeId, setOpenSwipeId] = useState(null);
+
+  // The visible button asks first; a swipe is already a deliberate gesture.
+  const askRemoveSavedPlace = (placeId, name) => {
+    confirmDelete({
+      t,
+      title: t('deleteActions.removeSavedTitle'),
+      message: t('deleteActions.removeSavedText', { name: name || t('common.unnamedPlace') }),
+      confirmLabel: t('common.remove'),
+      onConfirm: () => removeSavedPlace(placeId),
+    });
+  };
 
   const savedPlaces = useMemo(() => getSavedPlaces() || [], [getSavedPlaces]);
   const trips = useMemo(() => getTrips() || [], [getTrips]);
@@ -80,6 +96,7 @@ export default function SavedScreen({ route }) {
         <StatusBar style="dark" />
 
         <ScrollView
+          onScrollBeginDrag={() => setOpenSwipeId(null)}
           ref={screenScrollRef}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
@@ -211,18 +228,34 @@ export default function SavedScreen({ route }) {
 
               {savedPlaces.filter(Boolean).map((savedPlace) => {
                 const place = getPlaceById(savedPlace.id) || savedPlace;
+                const placeId = place.id || savedPlace.id;
 
                 return (
+                <SwipeToDeleteRow
+                  key={placeId}
+                  style={styles.placeSwipeRow}
+                  deleteLabel={t('common.remove')}
+                  isOpen={openSwipeId === placeId}
+                  onOpen={() => setOpenSwipeId(placeId)}
+                  onClose={() => setOpenSwipeId((current) => (current === placeId ? null : current))}
+                  onDelete={() => {
+                    setOpenSwipeId(null);
+                    removeSavedPlace(placeId);
+                  }}
+                >
                 <TouchableOpacity
-                  key={place.id || savedPlace.id}
                   style={styles.placeCard}
                   activeOpacity={0.88}
-                  onPress={() =>
+                  onPress={() => {
+                    if (openSwipeId) {
+                      setOpenSwipeId(null);
+                      return;
+                    }
                     navigation.navigate('PlaceDetails', {
                       placeId: place.id || savedPlace.id,
                       place,
-                    })
-                  }
+                    });
+                  }}
                 >
                   <FastImage
                     source={getImageSource(place.image)}
@@ -247,14 +280,13 @@ export default function SavedScreen({ route }) {
                     ) : null}
                   </View>
 
-                  <TouchableOpacity
+                  <DeleteButton
                     style={styles.deleteButton}
-                    activeOpacity={0.8}
-                    onPress={() => removeSavedPlace(place.id || savedPlace.id)}
-                  >
-                    <Ionicons name="trash-outline" size={20} color="#d51e1e" />
-                  </TouchableOpacity>
+                    label={t('common.remove')}
+                    onPress={() => askRemoveSavedPlace(placeId, place.name)}
+                  />
                 </TouchableOpacity>
+                </SwipeToDeleteRow>
               )})}
             </View>
           )}
@@ -385,7 +417,6 @@ const styles = StyleSheet.create({
   placeCard: {
     backgroundColor: colors.white,
     borderRadius: 20,
-    marginBottom: 12,
     overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
@@ -431,13 +462,11 @@ const styles = StyleSheet.create({
   },
 
   deleteButton: {
-    width: 52,
-    height: 52,
-    marginRight: 10,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F9FAFB',
+    marginRight: 12,
+  },
+
+  placeSwipeRow: {
+    marginBottom: 12,
   },
 
   tripCard: {

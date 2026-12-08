@@ -3,6 +3,9 @@ export const SUPPORTED_LANGUAGE_CODES = ['en', 'de', 'sq', 'fr', 'it', 'es'];
 const translations = {
   en: {
     common: {
+      delete: "Delete",
+      remove: "Remove",
+      cancel: "Cancel",
       appName: 'Drite Guide',
       back: 'Back',
       continue: 'Continue',
@@ -339,6 +342,17 @@ const translations = {
       acceptFailed: "The invitation could not be accepted.",
       declineFailed: "The invitation could not be declined.",
     },
+    deleteActions: {
+      deleteTripTitle: "Delete trip?",
+      deleteTripText: "The trip and all its places will be deleted for everyone.",
+      removePlaceTitle: "Remove place?",
+      removePlaceText: "{{name}} will be removed from this trip.",
+      removeSavedTitle: "Remove from saved?",
+      removeSavedText: "{{name}} will be removed from your saved places.",
+      removeMemberTitle: "Remove {{name}}?",
+      removeMemberText: "They will no longer see this trip.",
+      deleteNotificationTitle: "Delete notification?",
+    },
     notificationInbox: {
       title: "Notifications",
       open: "Open notifications",
@@ -463,6 +477,9 @@ const translations = {
 const overrides = {
   de: {
     common: {
+      delete: "Löschen",
+      remove: "Entfernen",
+      cancel: "Abbrechen",
       back: 'Zurück',
       continue: 'Weiter',
       search: 'Suchen',
@@ -765,6 +782,17 @@ const overrides = {
       acceptFailed: "Die Einladung konnte nicht angenommen werden.",
       declineFailed: "Die Einladung konnte nicht abgelehnt werden.",
     },
+    deleteActions: {
+      deleteTripTitle: "Trip löschen?",
+      deleteTripText: "Der Trip und alle seine Orte werden für alle gelöscht.",
+      removePlaceTitle: "Ort entfernen?",
+      removePlaceText: "{{name}} wird aus diesem Trip entfernt.",
+      removeSavedTitle: "Aus Gespeichert entfernen?",
+      removeSavedText: "{{name}} wird aus deinen gespeicherten Orten entfernt.",
+      removeMemberTitle: "{{name}} entfernen?",
+      removeMemberText: "Diese Person sieht den Trip dann nicht mehr.",
+      deleteNotificationTitle: "Benachrichtigung löschen?",
+    },
     notificationInbox: {
       title: "Benachrichtigungen",
       open: "Benachrichtigungen öffnen",
@@ -880,6 +908,9 @@ const overrides = {
   },
   sq: {
     common: {
+      delete: "Fshi",
+      remove: "Hiq",
+      cancel: "Anulo",
       back: 'Mbrapa',
       continue: 'Vazhdo',
       search: 'Kerko',
@@ -1124,6 +1155,17 @@ const overrides = {
       acceptFailed: "Ftesa nuk mund të pranohej.",
       declineFailed: "Ftesa nuk mund të refuzohej.",
     },
+    deleteActions: {
+      deleteTripTitle: "Të fshihet udhëtimi?",
+      deleteTripText: "Udhëtimi dhe të gjitha vendet e tij do të fshihen për të gjithë.",
+      removePlaceTitle: "Të hiqet vendi?",
+      removePlaceText: "{{name}} do të hiqet nga ky udhëtim.",
+      removeSavedTitle: "Të hiqet nga të ruajturat?",
+      removeSavedText: "{{name}} do të hiqet nga vendet e tua të ruajtura.",
+      removeMemberTitle: "Të hiqet {{name}}?",
+      removeMemberText: "Nuk do ta shohë më këtë udhëtim.",
+      deleteNotificationTitle: "Të fshihet njoftimi?",
+    },
     notificationInbox: {
       title: "Njoftimet",
       open: "Hap njoftimet",
@@ -1236,6 +1278,9 @@ const overrides = {
   },
   fr: {
     common: {
+      delete: "Supprimer",
+      remove: "Retirer",
+      cancel: "Annuler",
       back: 'Retour',
       continue: 'Continuer',
       search: 'Rechercher',
@@ -1466,6 +1511,17 @@ const overrides = {
       acceptFailed: "L’invitation n’a pas pu être acceptée.",
       declineFailed: "L’invitation n’a pas pu être refusée.",
     },
+    deleteActions: {
+      deleteTripTitle: "Supprimer le voyage ?",
+      deleteTripText: "Le voyage et tous ses lieux seront supprimés pour tout le monde.",
+      removePlaceTitle: "Retirer le lieu ?",
+      removePlaceText: "{{name}} sera retiré de ce voyage.",
+      removeSavedTitle: "Retirer des enregistrements ?",
+      removeSavedText: "{{name}} sera retiré de vos lieux enregistrés.",
+      removeMemberTitle: "Retirer {{name}} ?",
+      removeMemberText: "Cette personne ne verra plus ce voyage.",
+      deleteNotificationTitle: "Supprimer la notification ?",
+    },
     notificationInbox: {
       title: "Notifications",
       open: "Ouvrir les notifications",
@@ -1592,6 +1648,9 @@ const overrides = {
   },
   it: {
     common: {
+      delete: "Elimina",
+      remove: "Rimuovi",
+      cancel: "Annulla",
       back: 'Indietro',
       continue: 'Continua',
       search: 'Cerca',
@@ -1822,6 +1881,17 @@ const overrides = {
       acceptFailed: "Non è stato possibile accettare l’invito.",
       declineFailed: "Non è stato possibile rifiutare l’invito.",
     },
+    deleteActions: {
+      deleteTripTitle: "Eliminare il viaggio?",
+      deleteTripText: "Il viaggio e tutti i suoi luoghi verranno eliminati per tutti.",
+      removePlaceTitle: "Rimuovere il luogo?",
+      removePlaceText: "{{name}} verrà rimosso da questo viaggio.",
+      removeSavedTitle: "Rimuovere dai salvati?",
+      removeSavedText: "{{name}} verrà rimosso dai tuoi luoghi salvati.",
+      removeMemberTitle: "Rimuovere {{name}}?",
+      removeMemberText: "Non vedrà più questo viaggio.",
+      deleteNotificationTitle: "Eliminare la notifica?",
+    },
     notificationInbox: {
       title: "Notifiche",
       open: "Apri le notifiche",
@@ -1948,6 +2018,9 @@ const overrides = {
   },
   es: {
     common: {
+      delete: "Eliminar",
+      remove: "Quitar",
+      cancel: "Cancelar",
       back: 'Atras',
       continue: 'Continuar',
       search: 'Buscar',
@@ -2177,6 +2250,17 @@ const overrides = {
       members: "Compañeros de viaje",
       acceptFailed: "No se pudo aceptar la invitación.",
       declineFailed: "No se pudo rechazar la invitación.",
+    },
+    deleteActions: {
+      deleteTripTitle: "¿Eliminar el viaje?",
+      deleteTripText: "El viaje y todos sus lugares se eliminarán para todos.",
+      removePlaceTitle: "¿Quitar el lugar?",
+      removePlaceText: "{{name}} se quitará de este viaje.",
+      removeSavedTitle: "¿Quitar de guardados?",
+      removeSavedText: "{{name}} se quitará de tus lugares guardados.",
+      removeMemberTitle: "¿Quitar a {{name}}?",
+      removeMemberText: "Ya no verá este viaje.",
+      deleteNotificationTitle: "¿Eliminar la notificación?",
     },
     notificationInbox: {
       title: "Notificaciones",

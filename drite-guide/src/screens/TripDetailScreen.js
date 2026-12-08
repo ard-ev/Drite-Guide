@@ -33,6 +33,8 @@ import ProfileAvatar from '../components/ProfileAvatar';
 import { getProfileDisplayName } from '../components/TripFriendPicker';
 import { useTranslation } from '../context/TranslationContext';
 import BackButton from '../components/BackButton';
+import DeleteButton from '../components/DeleteButton';
+import confirmDelete from '../utils/confirmDelete';
 
 export default function TripDetailScreen({ route }) {
   const { tripId } = route.params || {};
@@ -160,23 +162,24 @@ export default function TripDetailScreen({ route }) {
   const handleRemoveCompanion = (member) => {
     const memberUserId = member.userId || member.user_id;
 
-    Alert.alert(getProfileDisplayName(member.user) || t('tripInvites.someone'), '', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: async () => {
-          const result = await removeTripMember(trip.id, memberUserId);
+    confirmDelete({
+      t,
+      title: t('deleteActions.removeMemberTitle', {
+        name: getProfileDisplayName(member.user) || t('tripInvites.someone'),
+      }),
+      message: t('deleteActions.removeMemberText'),
+      confirmLabel: t('common.remove'),
+      onConfirm: async () => {
+        const result = await removeTripMember(trip.id, memberUserId);
 
-          if (!result.success) {
-            Alert.alert('Could not remove', result.message);
-            return;
-          }
+        if (!result.success) {
+          Alert.alert(t('common.remove'), result.message);
+          return;
+        }
 
-          loadTrip();
-        },
+        loadTrip();
       },
-    ]);
+    });
   };
 
   const handleSaveTrip = async (payload) => {
@@ -300,47 +303,38 @@ export default function TripDetailScreen({ route }) {
   };
 
   const handleRemoveTripPlace = (tripPlace) => {
-    Alert.alert(
-      'Remove place',
-      'Remove this place from the trip?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            const result = await removeTripPlace(trip.id, tripPlace.id);
-            if (!result.success) {
-              Alert.alert('Trip update failed', result.message);
-              return;
-            }
-            await loadTrip();
-          },
-        },
-      ]
-    );
+    confirmDelete({
+      t,
+      title: t('deleteActions.removePlaceTitle'),
+      message: t('deleteActions.removePlaceText', {
+        name: resolveTripPlace(tripPlace).name || t('common.unnamedPlace'),
+      }),
+      confirmLabel: t('common.remove'),
+      onConfirm: async () => {
+        const result = await removeTripPlace(trip.id, tripPlace.id);
+        if (!result.success) {
+          Alert.alert(t('common.remove'), result.message);
+          return;
+        }
+        await loadTrip();
+      },
+    });
   };
 
   const handleDeleteTrip = () => {
-    Alert.alert(
-      'Delete trip',
-      'Delete this trip and all related places?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            const result = await deleteTrip(trip.id);
-            if (!result.success) {
-              Alert.alert('Trip deletion failed', result.message);
-              return;
-            }
-            navigation.goBack();
-          },
-        },
-      ]
-    );
+    confirmDelete({
+      t,
+      title: t('deleteActions.deleteTripTitle'),
+      message: t('deleteActions.deleteTripText'),
+      onConfirm: async () => {
+        const result = await deleteTrip(trip.id);
+        if (!result.success) {
+          Alert.alert(t('common.delete'), result.message);
+          return;
+        }
+        navigation.goBack();
+      },
+    });
   };
 
   const resolveTripPlace = (tripPlace) => {
@@ -480,14 +474,11 @@ export default function TripDetailScreen({ route }) {
               ) : null}
 
               {isOwner ? (
-                <TouchableOpacity
-                  style={[styles.actionButton, styles.dangerButton]}
-                  activeOpacity={0.88}
+                <DeleteButton
+                  showLabel
+                  style={styles.deleteTripButton}
                   onPress={handleDeleteTrip}
-                >
-                  <Ionicons name="trash-outline" size={18} color={colors.white} />
-                  <Text style={styles.actionButtonText}>Delete</Text>
-                </TouchableOpacity>
+                />
               ) : null}
             </View>
           </View>
@@ -556,13 +547,11 @@ export default function TripDetailScreen({ route }) {
                     </Text>
                   </View>
                   {isOwner && !isMemberOwner ? (
-                    <TouchableOpacity
-                      style={styles.companionRemove}
+                    <DeleteButton
+                      icon="person-remove-outline"
+                      label={t('common.remove')}
                       onPress={() => handleRemoveCompanion(member)}
-                      accessibilityLabel="Remove"
-                    >
-                      <Ionicons name="close" size={18} color="#6B7280" />
-                    </TouchableOpacity>
+                    />
                   ) : null}
                 </View>
               );
@@ -683,14 +672,12 @@ export default function TripDetailScreen({ route }) {
                           <Text style={styles.placeActionText}>Edit Visit</Text>
                         </TouchableOpacity>
 
-                        <TouchableOpacity
-                          style={styles.placeActionButton}
-                          activeOpacity={0.88}
+                        <DeleteButton
+                          showLabel
+                          label={t('common.remove')}
+                          style={styles.removePlaceButton}
                           onPress={() => handleRemoveTripPlace(tripPlace)}
-                        >
-                          <Ionicons name="trash-outline" size={16} color={colors.primary} />
-                          <Text style={styles.placeActionText}>Remove</Text>
-                        </TouchableOpacity>
+                        />
                       </View>
                       ) : null}
                     </View>
@@ -850,8 +837,11 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     gap: 8,
   },
-  dangerButton: {
-    backgroundColor: colors.primary,
+  deleteTripButton: {
+    flexGrow: 1,
+    minWidth: 132,
+    borderRadius: 16,
+    minHeight: 46,
   },
   actionButtonText: {
     color: colors.white,
@@ -943,12 +933,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#6B7280',
   },
-  companionRemove: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+
   countText: {
     fontSize: 13,
     fontWeight: '800',
@@ -1060,6 +1045,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 11,
     gap: 6,
+  },
+  removePlaceButton: {
+    flexGrow: 1,
+    minWidth: 130,
   },
   placeActionText: {
     fontSize: 13,

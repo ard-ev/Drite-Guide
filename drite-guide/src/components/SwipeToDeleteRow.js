@@ -19,6 +19,10 @@ const OPEN_THRESHOLD = ACTION_WIDTH * 0.6;
 // Past this share of the row width a release deletes right away.
 const FULL_SWIPE_SHARE = 0.45;
 
+function isSidewaysDrag(gesture) {
+  return Math.abs(gesture.dx) > 10 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5;
+}
+
 function triggerHaptic() {
   if (Platform.OS === 'web') return;
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -43,6 +47,24 @@ export default function SwipeToDeleteRow({
   const passedFullSwipe = useRef(false);
   const lastPositionRef = useRef(0);
   const isDeletingRef = useRef(false);
+  const swipedAtRef = useRef(0);
+  const contentRef = useRef(null);
+
+  // In a browser the mouse-up after a swipe still "clicks" the row below,
+  // which would open it or close the button again. Swallow that one click.
+  useEffect(() => {
+    const node = contentRef.current;
+    if (Platform.OS !== 'web' || !node?.addEventListener) return undefined;
+
+    const swallowClickAfterSwipe = (event) => {
+      if (Date.now() - swipedAtRef.current < 400) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+    };
+    node.addEventListener('click', swallowClickAfterSwipe, true);
+    return () => node.removeEventListener('click', swallowClickAfterSwipe, true);
+  }, []);
 
   const animateTo = (toValue, callback) => {
     offsetRef.current = toValue;
@@ -71,6 +93,7 @@ export default function SwipeToDeleteRow({
   // Decides from the last dragged position: far enough deletes, half way
   // (or a quick flick) leaves the button open, otherwise it slides back.
   const settle = (velocityX = 0, totalDx = 0) => {
+    swipedAtRef.current = Date.now();
     // The release can carry more distance than the last move event did.
     const position = Math.min(
       lastPositionRef.current,
@@ -109,8 +132,10 @@ export default function SwipeToDeleteRow({
   const panResponder = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) =>
-          Math.abs(gesture.dx) > 10 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+        // Capture phase: the row's content is usually a button that already
+        // holds the touch, so a clear sideways drag has to be taken over.
+        onMoveShouldSetPanResponderCapture: (_, gesture) => isSidewaysDrag(gesture),
+        onMoveShouldSetPanResponder: (_, gesture) => isSidewaysDrag(gesture),
         onPanResponderGrant: () => {
           translateX.stopAnimation();
           passedFullSwipe.current = false;
@@ -176,6 +201,7 @@ export default function SwipeToDeleteRow({
       </Animated.View>
 
       <Animated.View
+        ref={contentRef}
         style={{ transform: [{ translateX }] }}
         {...panResponder.panHandlers}
       >
