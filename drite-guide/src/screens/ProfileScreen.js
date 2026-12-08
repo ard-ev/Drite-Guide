@@ -31,6 +31,7 @@ import useAppRefresh from '../hooks/useAppRefresh';
 import { getSavedPlaces } from '../services/savedService';
 import { getCategoryLabel, getImageSource } from '../utils/placeMeta';
 import { useAppData } from '../context/AppDataContext';
+import { normalizePlace } from '../services/transformers';
 import FastImage from '../components/FastImage';
 import BackButton from '../components/BackButton';
 
@@ -48,7 +49,7 @@ export default function ProfileScreen() {
   const route = useRoute();
   const { currentUser, isLoggedIn } = useAuth();
   const { t, language } = useTranslation();
-  const { getCityById } = useAppData();
+  const { getCityById, getPlaceById } = useAppData();
   const initialProfile = route.params?.profile || null;
   const initialOpenConnections = route.params?.openConnections || '';
   const hasOpenedInitialConnections = useRef(false);
@@ -540,7 +541,13 @@ export default function ProfileScreen() {
                   <Text style={styles.savedHintText}>{t('profile.noSavedPlaces')}</Text>
                 </View>
               ) : (
-                followedSavedPlaces.map((place) => (
+                followedSavedPlaces.map((savedPlace) => {
+                  // The saved-places query returns plain database rows; the
+                  // app's place list has the image, category and city.
+                  const place =
+                    getPlaceById(savedPlace.id) || normalizePlace(savedPlace, { language });
+
+                  return (
                   <TouchableOpacity
                     key={place.id}
                     style={styles.savedPlaceRow}
@@ -563,7 +570,8 @@ export default function ProfileScreen() {
                     </View>
                     <Ionicons name="chevron-forward" size={18} color="#C7C7CC" />
                   </TouchableOpacity>
-                ))
+                  );
+                })
               )}
             </View>
           ) : null}
