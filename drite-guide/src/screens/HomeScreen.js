@@ -124,8 +124,14 @@ export default function HomeScreen({ route }) {
   const heroVideoPlayer = useVideoPlayer(
     require('../../assets/videos/albania-hero.mp4'),
     (player) => {
-      player.loop = true;
+      // The hero video is silent decoration: it must never take the audio
+      // session, so music from other apps (Spotify etc.) keeps playing.
       player.muted = true;
+      player.volume = 0;
+      player.audioMixingMode = 'mixWithOthers';
+      player.showNowPlayingNotification = false;
+      player.staysActiveInBackground = false;
+      player.loop = true;
       player.currentTime = 0;
     }
   );
