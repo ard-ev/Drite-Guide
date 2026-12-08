@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 
 import ProfileAvatar from '../components/ProfileAvatar';
+import SwipeToDeleteRow from '../components/SwipeToDeleteRow';
 import { getProfileDisplayName } from '../components/TripFriendPicker';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationsContext';
@@ -87,6 +88,8 @@ export default function NotificationsScreen() {
   } = useNotifications();
   const [respondingTripId, setRespondingTripId] = useState(null);
   const [respondingFollowId, setRespondingFollowId] = useState(null);
+  // Only one row shows its delete button at a time.
+  const [openSwipeId, setOpenSwipeId] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const pendingInviteIds = new Set(getTripInvites().map((trip) => String(trip.id)));
   const acceptedTripIds = new Set(getTrips().map((trip) => String(trip.id)));
@@ -144,6 +147,12 @@ export default function NotificationsScreen() {
   // A notification stays unread until the user opens it, ticks it, or uses
   // "mark all as read" in the header.
   const handleOpen = (item) => {
+    // A tap on an open row just closes it again.
+    if (openSwipeId) {
+      setOpenSwipeId(null);
+      return;
+    }
+
     if (!item.read_at) {
       setNotificationRead(item.id, true);
     }
@@ -250,6 +259,7 @@ export default function NotificationsScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
+          onScrollBeginDrag={() => setOpenSwipeId(null)}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
@@ -307,45 +317,56 @@ export default function NotificationsScreen() {
             const isUnread = !item.read_at;
 
             return (
-              <TouchableOpacity
+              <SwipeToDeleteRow
                 key={item.id}
-                style={[styles.item, isUnread && styles.itemUnread]}
-                activeOpacity={0.86}
-                onPress={() => handleOpen(item)}
-                onLongPress={() => handleLongPress(item)}
+                deleteLabel={t('notificationInbox.delete')}
+                isOpen={openSwipeId === item.id}
+                onOpen={() => setOpenSwipeId(item.id)}
+                onClose={() => setOpenSwipeId((current) => (current === item.id ? null : current))}
+                onDelete={() => {
+                  setOpenSwipeId(null);
+                  removeNotification(item.id);
+                }}
               >
-                <View style={styles.avatarWrap}>
-                  <ProfileAvatar
-                    profilePicturePath={item.actor?.profile_picture_path}
-                    style={styles.avatar}
-                  />
-                  <View style={styles.typeBadge}>
-                    <Ionicons name={ICON_BY_TYPE[item.type] || 'notifications-outline'} size={12} color="#FFFFFF" />
-                  </View>
-                </View>
-
-                <View style={styles.itemBody}>
-                  <Text style={[styles.itemText, isUnread && styles.itemTextUnread]}>{message}</Text>
-                  <Text style={styles.itemTime}>{getTimeAgo(item.created_at, t)}</Text>
-                  {item.type === 'trip_invite' ? renderInviteState(item) : null}
-                  {item.type === 'follow_request' ? renderFollowRequest(item) : null}
-                </View>
-
                 <TouchableOpacity
-                  style={styles.readToggle}
-                  onPress={() => setNotificationRead(item.id, isUnread)}
-                  hitSlop={8}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: !isUnread }}
-                  accessibilityLabel={isUnread ? t('notificationInbox.markRead') : t('notificationInbox.markUnread')}
+                  style={[styles.item, isUnread && styles.itemUnread]}
+                  activeOpacity={0.86}
+                  onPress={() => handleOpen(item)}
+                  onLongPress={() => handleLongPress(item)}
                 >
-                  {isUnread ? (
-                    <View style={styles.unreadDot} />
-                  ) : (
-                    <Ionicons name="checkmark-done" size={18} color="#A1A1AA" />
-                  )}
+                  <View style={styles.avatarWrap}>
+                    <ProfileAvatar
+                      profilePicturePath={item.actor?.profile_picture_path}
+                      style={styles.avatar}
+                    />
+                    <View style={styles.typeBadge}>
+                      <Ionicons name={ICON_BY_TYPE[item.type] || 'notifications-outline'} size={12} color="#FFFFFF" />
+                    </View>
+                  </View>
+
+                  <View style={styles.itemBody}>
+                    <Text style={[styles.itemText, isUnread && styles.itemTextUnread]}>{message}</Text>
+                    <Text style={styles.itemTime}>{getTimeAgo(item.created_at, t)}</Text>
+                    {item.type === 'trip_invite' ? renderInviteState(item) : null}
+                    {item.type === 'follow_request' ? renderFollowRequest(item) : null}
+                  </View>
+
+                  <TouchableOpacity
+                    style={styles.readToggle}
+                    onPress={() => setNotificationRead(item.id, isUnread)}
+                    hitSlop={8}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: !isUnread }}
+                    accessibilityLabel={isUnread ? t('notificationInbox.markRead') : t('notificationInbox.markUnread')}
+                  >
+                    {isUnread ? (
+                      <View style={styles.unreadDot} />
+                    ) : (
+                      <Ionicons name="checkmark-done" size={18} color="#A1A1AA" />
+                    )}
+                  </TouchableOpacity>
                 </TouchableOpacity>
-              </TouchableOpacity>
+              </SwipeToDeleteRow>
             );
           })}
         </ScrollView>
@@ -420,7 +441,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 14,
-    marginBottom: 10,
     boxShadow: '0 4px 10px rgba(0,0,0,0.04)',
     elevation: 2,
   },
