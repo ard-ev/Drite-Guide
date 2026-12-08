@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import colors from '../theme/colors';
 import { translate } from '../i18n/translations';
 import useAppRefresh from '../hooks/useAppRefresh';
+import BackButton from '../components/BackButton';
 
 export default function LanguageSettingScreen() {
   const navigation = useNavigation();
@@ -109,13 +110,7 @@ export default function LanguageSettingScreen() {
           }
         >
           <View style={styles.headerRow}>
-            <TouchableOpacity
-              style={styles.backButton}
-              activeOpacity={0.85}
-              onPress={() => navigation.goBack()}
-            >
-              <Ionicons name="chevron-back" size={22} color="#222222" />
-            </TouchableOpacity>
+            <BackButton />
 
             <Text style={styles.title}>{copy('language.title')}</Text>
 
@@ -193,16 +188,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 10,
     marginBottom: 20,
-  },
-  backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 4px 10px rgba(0,0,0,0.05)',
-    elevation: 2,
   },
   headerSpacer: {
     width: 42,

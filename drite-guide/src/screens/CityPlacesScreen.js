@@ -18,7 +18,7 @@ import { getCategoryLabel } from '../utils/placeMeta';
 import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
 import PlaceCardList, { getListScreenPadding } from '../components/PlaceCardList';
-import TabletBackButton from '../components/TabletBackButton';
+import BackButton from '../components/BackButton';
 import useDeviceLayout from '../hooks/useDeviceLayout';
 
 export default function CityPlacesScreen() {
@@ -163,7 +163,7 @@ export default function CityPlacesScreen() {
                         />
                     }
                 >
-                    <TabletBackButton style={styles.backButton} />
+                    <BackButton style={styles.backButton} keepSpace={false} />
                     <View style={styles.headerBlock}>
                         <Text style={styles.title}>{city?.name || t('common.city')}</Text>
                         <Text style={styles.subtitle}>
@@ -236,6 +236,7 @@ const styles = StyleSheet.create({
 
     backButton: {
         marginTop: 8,
+        marginBottom: 6,
     },
 
     filterSection: {

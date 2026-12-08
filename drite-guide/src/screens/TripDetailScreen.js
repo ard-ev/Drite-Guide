@@ -32,6 +32,7 @@ import FastImage from '../components/FastImage';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { getProfileDisplayName } from '../components/TripFriendPicker';
 import { useTranslation } from '../context/TranslationContext';
+import BackButton from '../components/BackButton';
 
 export default function TripDetailScreen({ route }) {
   const { tripId } = route.params || {};
@@ -368,6 +369,9 @@ export default function TripDetailScreen({ route }) {
       <View style={styles.screen}>
         <SafeAreaView edges={['top']} style={styles.safeArea}>
           <StatusBar style="dark" />
+          <View style={styles.stateBackRow}>
+            <BackButton keepSpace={false} />
+          </View>
           <View style={styles.centerCard}>
             <Ionicons name="map-outline" size={52} color="#A1A1AA" />
             <Text style={styles.emptyTitle}>Sign in required</Text>
@@ -383,6 +387,9 @@ export default function TripDetailScreen({ route }) {
       <View style={styles.screen}>
         <SafeAreaView edges={['top']} style={styles.safeArea}>
           <StatusBar style="dark" />
+          <View style={styles.stateBackRow}>
+            <BackButton keepSpace={false} />
+          </View>
           <View style={styles.loader}>
             <ActivityIndicator size="large" color={colors.primary} />
           </View>
@@ -396,6 +403,9 @@ export default function TripDetailScreen({ route }) {
       <View style={styles.screen}>
         <SafeAreaView edges={['top']} style={styles.safeArea}>
           <StatusBar style="dark" />
+          <View style={styles.stateBackRow}>
+            <BackButton keepSpace={false} />
+          </View>
           <View style={styles.centerCard}>
             <Ionicons name="alert-circle-outline" size={52} color="#A1A1AA" />
             <Text style={styles.emptyTitle}>Trip not found</Text>
@@ -434,9 +444,7 @@ export default function TripDetailScreen({ route }) {
           }
         >
           <View style={styles.headerRow}>
-            <TouchableOpacity style={styles.iconButton} onPress={() => navigation.goBack()}>
-              <Ionicons name="chevron-back" size={22} color="#222222" />
-            </TouchableOpacity>
+            <BackButton />
             <Text style={styles.headerTitle}>Trip Details</Text>
             <TouchableOpacity
               style={styles.iconButton}
@@ -759,6 +767,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  stateBackRow: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
   },
   loader: {
     flex: 1,

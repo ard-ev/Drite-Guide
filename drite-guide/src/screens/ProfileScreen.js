@@ -32,6 +32,7 @@ import { getSavedPlaces } from '../services/savedService';
 import { getCategoryLabel, getImageSource } from '../utils/placeMeta';
 import { useAppData } from '../context/AppDataContext';
 import FastImage from '../components/FastImage';
+import BackButton from '../components/BackButton';
 
 const DEFAULT_PROFILE_PICTURE = DEFAULT_PROFILE_PICTURE_URL;
 const CONNECTION_LONG_PRESS_DELAY = 450;
@@ -352,14 +353,7 @@ export default function ProfileScreen() {
             />
           }
         >
-          <TouchableOpacity
-            style={styles.backButton}
-            activeOpacity={0.85}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="chevron-back" size={20} color="#222222" />
-            <Text style={styles.backButtonText}>{t('common.back')}</Text>
-          </TouchableOpacity>
+          <BackButton style={styles.backButton} keepSpace={false} />
 
           <View style={styles.profileCard}>
             <ProfileAvatar
@@ -700,11 +694,11 @@ const styles = StyleSheet.create({
   },
 
   backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 10,
+
+      marginTop: 10,
     marginBottom: 20,
     alignSelf: 'flex-start',
+
   },
 
   backButtonText: {

@@ -27,6 +27,7 @@ import {
     normalizeUsername,
 } from '../services/supabaseService';
 import useAppRefresh from '../hooks/useAppRefresh';
+import BackButton from '../components/BackButton';
 
 const USERNAME_CHECK_DELAY_MS = 400;
 const EMAIL_RATE_LIMIT_COOLDOWN_MS = 60 * 1000;
@@ -331,14 +332,7 @@ export default function SignupScreen() {
                             />
                         }
                     >
-                        <TouchableOpacity
-                            style={styles.backButton}
-                            activeOpacity={0.85}
-                            onPress={() => navigation.goBack()}
-                        >
-                            <Ionicons name="chevron-back" size={20} color="#222222" />
-                            <Text style={styles.backButtonText}>{t('common.back')}</Text>
-                        </TouchableOpacity>
+                        <BackButton style={styles.backButton} keepSpace={false} />
 
                         <View style={styles.card}>
                             <Text style={styles.title}>{t('auth.signupTitle')}</Text>
@@ -554,11 +548,11 @@ const styles = StyleSheet.create({
     },
 
     backButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
+
         marginTop: 10,
         marginBottom: 20,
         alignSelf: 'flex-start',
+
     },
 
     backButtonText: {

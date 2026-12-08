@@ -21,6 +21,7 @@ import { formatDateRangeForDisplay } from '../utils/dateFormat';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
 import TripInvitesList from '../components/TripInvitesList';
+import BackButton from '../components/BackButton';
 
 export default function SavedScreen({ route }) {
   const navigation = useNavigation();
@@ -92,18 +93,7 @@ export default function SavedScreen({ route }) {
           }
         >
           <View style={styles.headerRow}>
-            <TouchableOpacity
-              style={styles.backButton}
-              activeOpacity={0.85}
-              onPress={() => navigation.goBack()}
-              disabled={!navigation.canGoBack()}
-            >
-              <Ionicons
-                name="chevron-back"
-                size={22}
-                color={navigation.canGoBack() ? '#222222' : '#C7C7CC'}
-              />
-            </TouchableOpacity>
+            <BackButton />
             <Text style={styles.title}>{t('savedScreen.title')}</Text>
             <Ionicons name="bookmark-outline" size={24} color="#222222" />
           </View>
@@ -298,14 +288,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
 
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 
   title: {
     fontSize: 28,

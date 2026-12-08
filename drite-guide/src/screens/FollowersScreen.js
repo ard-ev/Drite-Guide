@@ -11,7 +11,6 @@ import {
   Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
@@ -27,6 +26,7 @@ import {
 import { getSupabaseErrorMessage } from '../services/supabaseService';
 import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
+import BackButton from '../components/BackButton';
 
 const DEFAULT_PROFILE_PICTURE = DEFAULT_PROFILE_PICTURE_URL;
 
@@ -226,13 +226,7 @@ export default function FollowersScreen() {
         <StatusBar style="dark" />
 
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            activeOpacity={0.85}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="chevron-back" size={22} color="#222222" />
-          </TouchableOpacity>
+          <BackButton />
 
           <View style={styles.headerText}>
             <Text style={styles.title}>{pageTitle}</Text>
@@ -302,14 +296,6 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
 
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 
   headerText: {
     flex: 1,

@@ -24,6 +24,7 @@ import {
     unregisterPushNotifications,
 } from '../services/pushNotifications';
 import useAppRefresh from '../hooks/useAppRefresh';
+import BackButton from '../components/BackButton';
 
 const NOTIFICATION_SETTINGS_STORAGE_KEY = '@drite_guide_notification_settings';
 const DEFAULT_NOTIFICATION_FROM_EMAIL = 'info@driteguide.com';
@@ -222,13 +223,7 @@ export default function NotificationSettingsScreen() {
                     }
                 >
                     <View style={styles.headerRow}>
-                        <TouchableOpacity
-                            style={styles.backButton}
-                            activeOpacity={0.85}
-                            onPress={() => navigation.goBack()}
-                        >
-                            <Ionicons name="chevron-back" size={22} color="#222222" />
-                        </TouchableOpacity>
+                        <BackButton />
 
                         <Text style={styles.title}>{t('notifications.title')}</Text>
 
@@ -398,16 +393,6 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
 
-    backButton: {
-        width: 42,
-        height: 42,
-        borderRadius: 16,
-        backgroundColor: '#FFFFFF',
-        alignItems: 'center',
-        justifyContent: 'center',
-    boxShadow: '0 4px 10px rgba(0,0,0,0.05)',
-        elevation: 2,
-    },
 
     headerSpacer: {
         width: 42,

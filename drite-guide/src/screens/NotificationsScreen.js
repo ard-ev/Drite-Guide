@@ -23,6 +23,7 @@ import { useTranslation } from '../context/TranslationContext';
 import colors from '../theme/colors';
 import { acceptFollowRequest, declineFollowRequest } from '../services/profileService';
 import { getSupabaseErrorMessage } from '../services/supabaseService';
+import BackButton from '../components/BackButton';
 
 const MESSAGE_KEY_BY_TYPE = {
   trip_invite: 'notificationInbox.tripInvite',
@@ -270,13 +271,7 @@ export default function NotificationsScreen() {
           }
         >
           <View style={styles.headerRow}>
-            <TouchableOpacity
-              style={styles.iconButton}
-              onPress={() => navigation.goBack()}
-              accessibilityLabel="Back"
-            >
-              <Ionicons name="chevron-back" size={22} color="#222222" />
-            </TouchableOpacity>
+            <BackButton />
             <Text style={styles.headerTitle}>{t('notificationInbox.title')}</Text>
             <TouchableOpacity
               style={[styles.iconButton, unreadCount === 0 && styles.iconButtonDisabled]}

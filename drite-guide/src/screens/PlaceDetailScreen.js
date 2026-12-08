@@ -25,7 +25,7 @@ import { normalizePlace } from '../services/transformers';
 import { logWarning } from '../utils/logger';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
-import TabletBackButton from '../components/TabletBackButton';
+import BackButton from '../components/BackButton';
 import useDeviceLayout, { WIDE_MIN_WIDTH } from '../hooks/useDeviceLayout';
 
 // From this content width on, the gallery and the details sit side by side.
@@ -168,6 +168,9 @@ export default function PlaceDetailScreen({ route }) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
         <StatusBar style="dark" />
+        <View style={styles.stateBackRow}>
+          <BackButton keepSpace={false} />
+        </View>
         <View style={styles.notFound}>
           <Text style={styles.notFoundTitle}>
             {isPlaceLoading ? 'Loading place...' : t('placeDetail.notFoundTitle')}
@@ -417,7 +420,7 @@ export default function PlaceDetailScreen({ route }) {
         <StatusBar style="dark" />
 
         <View style={[styles.header, { paddingHorizontal: pagePadding }]}>
-          <TabletBackButton fallback={<View style={styles.headerSpacer} />} />
+          <BackButton />
           <Text style={styles.headerTitle}>{t('common.details')}</Text>
 
           <TouchableOpacity
@@ -771,6 +774,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     marginLeft: 8,
+  },
+
+  stateBackRow: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
   },
 
   notFound: {

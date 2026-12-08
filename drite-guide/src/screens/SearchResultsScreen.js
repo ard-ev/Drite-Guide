@@ -22,6 +22,7 @@ import { useAppData } from '../context/AppDataContext';
 import { getCategoryLabel } from '../utils/placeMeta';
 import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
+import BackButton from '../components/BackButton';
 
 const SafeAreaView = Platform.OS === 'android' ? AndroidSafeAreaView : NativeSafeAreaView;
 
@@ -274,12 +275,7 @@ export default function SearchResultsScreen({ route }) {
       <StatusBar style="light" />
 
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="chevron-back" size={28} color="#FFFFFF" />
-        </TouchableOpacity>
+        <BackButton variant="dark" />
         <Text style={styles.headerTitle}>{t('searchScreen.title')}</Text>
         <View style={{ width: 40 }} />
       </View>
@@ -431,12 +427,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
 
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
 
   headerTitle: {
     fontSize: 18,

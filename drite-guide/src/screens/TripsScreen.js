@@ -20,6 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import colors from '../theme/colors';
 import { formatDateRangeForDisplay } from '../utils/dateFormat';
 import useAppRefresh from '../hooks/useAppRefresh';
+import BackButton from '../components/BackButton';
 
 export default function TripsScreen() {
   const navigation = useNavigation();
@@ -77,9 +78,7 @@ export default function TripsScreen() {
           }
         >
           <View style={styles.headerRow}>
-            <TouchableOpacity style={styles.iconButton} onPress={() => navigation.goBack()}>
-              <Ionicons name="chevron-back" size={22} color="#222222" />
-            </TouchableOpacity>
+            <BackButton />
             <Text style={styles.title}>Trips</Text>
             <TouchableOpacity style={styles.iconButton} onPress={handleCreateTripPress}>
               <Ionicons name="add" size={22} color={colors.primary} />

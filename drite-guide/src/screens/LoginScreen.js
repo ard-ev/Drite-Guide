@@ -19,6 +19,7 @@ import colors from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
+import BackButton from '../components/BackButton';
 
 const navigateToAccount = (navigation) => {
     navigation.dispatch(
@@ -150,14 +151,7 @@ export default function LoginScreen() {
                             />
                         }
                     >
-                        <TouchableOpacity
-                            style={styles.backButton}
-                            activeOpacity={0.85}
-                            onPress={() => navigation.goBack()}
-                        >
-                            <Ionicons name="chevron-back" size={20} color="#222222" />
-                            <Text style={styles.backButtonText}>{t('common.back')}</Text>
-                        </TouchableOpacity>
+                        <BackButton style={styles.backButton} keepSpace={false} />
 
                         <View style={styles.card}>
                             <Text style={styles.title}>{t('auth.loginTitle')}</Text>
@@ -275,11 +269,11 @@ const styles = StyleSheet.create({
     },
 
     backButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
+
         marginTop: 10,
         marginBottom: 20,
         alignSelf: 'flex-start',
+
     },
 
     backButtonText: {

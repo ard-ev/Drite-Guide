@@ -6,20 +6,18 @@ import {
   StyleSheet,
   ScrollView,
   RefreshControl,
-  TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
 
 import { useTranslation } from '../context/TranslationContext';
 import { getLegalCopy } from '../data/legalCopy';
 import colors from '../theme/colors';
 import useAppRefresh from '../hooks/useAppRefresh';
+import BackButton from './BackButton';
 
 export default function LegalDocumentScreen({ documentKey }) {
-  const navigation = useNavigation();
   const { language } = useTranslation();
   const { copy, icon } = getLegalCopy(documentKey, language);
   const { isRefreshing, refreshApp } = useAppRefresh();
@@ -42,13 +40,7 @@ export default function LegalDocumentScreen({ documentKey }) {
           }
         >
           <View style={styles.headerRow}>
-            <TouchableOpacity
-              style={styles.backButton}
-              activeOpacity={0.85}
-              onPress={() => navigation.goBack()}
-            >
-              <Ionicons name="chevron-back" size={22} color="#222222" />
-            </TouchableOpacity>
+            <BackButton />
 
             <Text style={styles.title}>{copy.title}</Text>
 
@@ -101,16 +93,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
 
-  backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 4px 10px rgba(0,0,0,0.05)',
-    elevation: 2,
-  },
 
   headerSpacer: {
     width: 42,
