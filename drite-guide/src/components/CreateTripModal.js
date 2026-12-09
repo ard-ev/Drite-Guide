@@ -22,6 +22,7 @@ import TripFriendPicker from './TripFriendPicker';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../context/TranslationContext';
 import colors from '../theme/colors';
+import { raisedButton } from '../theme/buttons';
 import {
   formatDateForDisplay,
   isIsoDate,
@@ -525,6 +526,7 @@ const styles = StyleSheet.create({
     minWidth: 130,
   },
   saveButton: {
+    ...raisedButton,
     marginTop: 4,
     flexDirection: 'row',
     alignItems: 'center',

@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import colors from '../theme/colors';
+import { raisedButton } from '../theme/buttons';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../context/TranslationContext';
 import { isUsernameAvailable } from '../services/profileService';
@@ -670,6 +671,7 @@ const styles = StyleSheet.create({
     },
 
     primaryButton: {
+        ...raisedButton,
         backgroundColor: colors.primary,
         paddingVertical: 15,
         borderRadius: 16,

@@ -11,7 +11,7 @@ export async function getNotifications() {
 
   const { data, error } = await supabase
     .from('notifications')
-    .select('id,type,actor_id,trip_id,trip_title,read_at,created_at')
+    .select('id,type,actor_id,trip_id,trip_title,variant,meta,read_at,created_at')
     .order('created_at', { ascending: false })
     .limit(NOTIFICATION_LIMIT);
 

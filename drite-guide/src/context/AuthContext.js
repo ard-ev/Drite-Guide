@@ -459,6 +459,8 @@ export function AuthProvider({ children }) {
               await addPlaceToTripInSupabase(createdTrip.id, {
                 place_id: placeId,
                 visit_date: tripPlace.visit_date || tripPlace.visitDate || null,
+
+                visit_end_date: tripPlace.visit_end_date || tripPlace.visitEndDate || null,
                 visit_start_time: tripPlace.visit_start_time || tripPlace.visitStartTime || null,
                 visit_end_time: tripPlace.visit_end_time || tripPlace.visitEndTime || null,
                 note: tripPlace.note || null,
@@ -1001,6 +1003,8 @@ export function AuthProvider({ children }) {
       trip_id: tripId,
       place_id: placeId,
       visit_date: payload.visit_date || null,
+
+      visit_end_date: payload.visit_end_date || null,
       visit_start_time: payload.visit_start_time || null,
       visit_end_time: payload.visit_end_time || null,
       note: payload.note || null,
@@ -1043,6 +1047,8 @@ export function AuthProvider({ children }) {
       updatedTripPlace = normalizeTripPlace({
         ...tripPlace,
         visit_date: payload.visit_date || null,
+
+        visit_end_date: payload.visit_end_date || null,
         visit_start_time: payload.visit_start_time || null,
         visit_end_time: payload.visit_end_time || null,
         note: payload.note || null,

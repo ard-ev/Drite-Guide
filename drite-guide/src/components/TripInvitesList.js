@@ -7,6 +7,7 @@ import { getProfileDisplayName } from './TripFriendPicker';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../context/TranslationContext';
 import colors from '../theme/colors';
+import { raisedButton, raisedLightButton } from '../theme/buttons';
 import { formatDateRangeForDisplay } from '../utils/dateFormat';
 
 // The person who sent the current user's invite for this trip.
@@ -171,9 +172,11 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   accept: {
+    ...raisedButton,
     backgroundColor: colors.primary,
   },
   decline: {
+    ...raisedLightButton,
     backgroundColor: '#F3F4F6',
   },
   disabled: {

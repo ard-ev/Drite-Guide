@@ -197,6 +197,7 @@ export function normalizeTripPlace(tripPlace) {
     tripId: tripPlace.trip_id,
     placeId: tripPlace.place_id,
     visitDate: tripPlace.visit_date,
+    visitEndDate: tripPlace.visit_end_date,
     visitStartTime: tripPlace.visit_start_time,
     visitEndTime: tripPlace.visit_end_time,
     orderIndex: tripPlace.order_index ?? 0,

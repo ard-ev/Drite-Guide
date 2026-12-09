@@ -13,9 +13,11 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import IconTile from './IconTile';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import colors from '../theme/colors';
+import { raisedButton } from '../theme/buttons';
 import { useAuth } from '../context/AuthContext';
 import CreateTripModal from './CreateTripModal';
 import { formatDateRangeForDisplay } from '../utils/dateFormat';
@@ -233,13 +235,13 @@ export default function AddToTripModal({ visible, place, onClose, onAdded }) {
                       disabled={isDuplicate || isChecking || isAdding || isAdded}
                       onPress={() => handleTripPress(trip)}
                     >
-                      <View style={[styles.tripOptionIcon, isAdded && styles.tripOptionIconAdded]}>
-                        <Ionicons
-                          name={isAdded ? 'checkmark' : 'map-outline'}
-                          size={18}
-                          color={isAdded ? '#FFFFFF' : colors.primary}
-                        />
-                      </View>
+                      <IconTile
+                        icon={isAdded ? 'checkmark' : 'map-outline'}
+                        tone={isAdded ? 'green' : 'red'}
+                        size={38}
+                        iconSize={18}
+                        style={styles.tripOptionIcon}
+                      />
 
                       <View style={styles.tripOptionContent}>
                         <Text style={styles.tripOptionTitle}>{trip.title || 'Untitled trip'}</Text>
@@ -375,16 +377,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ECFDF5',
   },
   tripOptionIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    backgroundColor: '#FDECEC',
-    alignItems: 'center',
-    justifyContent: 'center',
     marginRight: 12,
-  },
-  tripOptionIconAdded: {
-    backgroundColor: '#10B981',
   },
   tripOptionContent: {
     flex: 1,
@@ -401,6 +394,7 @@ const styles = StyleSheet.create({
     color: '#6B7280',
   },
   createTripButton: {
+    ...raisedButton,
     marginTop: 8,
     flexDirection: 'row',
     alignItems: 'center',

@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import IconTile from '../components/IconTile';
 import { useNavigation } from '@react-navigation/native';
 import colors from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
@@ -197,9 +198,7 @@ export default function SavedScreen({ route }) {
                     activeOpacity={0.88}
                     onPress={() => navigation.navigate('TripDetails', { tripId: trip.id })}
                   >
-                    <View style={styles.tripBadge}>
-                      <Ionicons name="map-outline" size={16} color={colors.primary} />
-                    </View>
+                    <IconTile icon="map-outline" size={42} iconSize={19} style={styles.tripBadge} />
 
                     <View style={styles.tripContent}>
                       <Text style={styles.tripTitle}>{trip.title}</Text>
@@ -481,12 +480,6 @@ const styles = StyleSheet.create({
   },
 
   tripBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: '#FDECEC',
-    alignItems: 'center',
-    justifyContent: 'center',
     marginRight: 12,
   },
 

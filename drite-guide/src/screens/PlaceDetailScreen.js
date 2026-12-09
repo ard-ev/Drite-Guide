@@ -15,6 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import colors from '../theme/colors';
+import { raisedButton, raisedOutlineButton } from '../theme/buttons';
 import { useAuth } from '../context/AuthContext';
 import { useAppData } from '../context/AppDataContext';
 import { getCategoryLabel, getImageSource } from '../utils/placeMeta';
@@ -735,6 +736,7 @@ const styles = StyleSheet.create({
   },
 
   actionButton: {
+    ...raisedOutlineButton,
     flexGrow: 1,
     flexBasis: '47%',
     minWidth: 138,
@@ -754,6 +756,7 @@ const styles = StyleSheet.create({
   },
 
   primaryActionButton: {
+    ...raisedButton,
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },

@@ -33,7 +33,14 @@ export function openFromPushNotification(data) {
     return;
   }
 
-  const opensTrip = ['trip_invite', 'trip_invite_accepted', 'trip_invite_declined', 'trip_member_left'];
+  const opensTrip = [
+    'trip_invite',
+    'trip_invite_accepted',
+    'trip_invite_declined',
+    'trip_member_left',
+    'trip_starts_soon',
+    'trip_incomplete',
+  ];
 
   if (data.tripId && opensTrip.includes(data.type)) {
     navigationRef.navigate('Account', {

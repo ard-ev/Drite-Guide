@@ -18,7 +18,7 @@ import { getCategoryLabel } from '../utils/placeMeta';
 import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
 import PlaceCardList, { getListScreenPadding } from '../components/PlaceCardList';
-import BackButton from '../components/BackButton';
+import ListingHeroBanner from '../components/ListingHeroBanner';
 import useDeviceLayout from '../hooks/useDeviceLayout';
 
 export default function CityPlacesScreen() {
@@ -148,8 +148,8 @@ export default function CityPlacesScreen() {
 
     return (
         <View style={styles.screen}>
-            <SafeAreaView edges={['top']} style={styles.safeArea}>
-                <StatusBar style="dark" />
+            <SafeAreaView edges={[]} style={styles.safeArea}>
+                <StatusBar style="light" />
 
                 <ScrollView
                     showsVerticalScrollIndicator={false}
@@ -163,13 +163,14 @@ export default function CityPlacesScreen() {
                         />
                     }
                 >
-                    <BackButton style={styles.backButton} keepSpace={false} />
-                    <View style={styles.headerBlock}>
-                        <Text style={styles.title}>{city?.name || t('common.city')}</Text>
-                        <Text style={styles.subtitle}>
-                            {tc('common.countPlacesFound', filteredPlaces.length)}
-                        </Text>
-                    </View>
+                    <ListingHeroBanner
+                        image={city?.heroImage || city?.image}
+                        eyebrow={t('common.city')}
+                        eyebrowIcon="location"
+                        title={city?.name || t('common.city')}
+                        subtitle={tc('common.countPlacesFound', filteredPlaces.length)}
+                        screenPadding={screenPadding}
+                    />
 
                     {renderCategoryFilter()}
 
@@ -217,27 +218,9 @@ const styles = StyleSheet.create({
         paddingBottom: Platform.OS === 'android' ? 32 : 120,
     },
 
-    headerBlock: {
-        marginTop: 10,
-        marginBottom: 20,
-    },
 
-    title: {
-        fontSize: 28,
-        fontWeight: '700',
-        color: colors.black,
-    },
 
-    subtitle: {
-        marginTop: 4,
-        fontSize: 14,
-        color: '#6B7280',
-    },
 
-    backButton: {
-        marginTop: 8,
-        marginBottom: 6,
-    },
 
     filterSection: {
         marginBottom: 18,

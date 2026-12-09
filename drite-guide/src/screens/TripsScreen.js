@@ -12,12 +12,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import IconTile from '../components/IconTile';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
 import CreateTripModal from '../components/CreateTripModal';
 import TripInvitesList from '../components/TripInvitesList';
 import { useAuth } from '../context/AuthContext';
 import colors from '../theme/colors';
+import { raisedButton } from '../theme/buttons';
 import { formatDateRangeForDisplay } from '../utils/dateFormat';
 import useAppRefresh from '../hooks/useAppRefresh';
 import BackButton from '../components/BackButton';
@@ -130,9 +132,7 @@ export default function TripsScreen() {
                   activeOpacity={0.88}
                   onPress={() => navigation.navigate('TripDetails', { tripId: trip.id })}
                 >
-                  <View style={styles.tripIcon}>
-                    <Ionicons name="map-outline" size={20} color={colors.primary} />
-                  </View>
+                  <IconTile icon="map-outline" size={42} iconSize={20} style={styles.tripIcon} />
 
                   <View style={styles.tripContent}>
                     <Text style={styles.tripTitle}>{trip.title}</Text>
@@ -228,6 +228,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   primaryButton: {
+    ...raisedButton,
     width: '100%',
     backgroundColor: colors.primary,
     borderRadius: 16,
@@ -249,12 +250,6 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tripIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: '#FDECEC',
-    alignItems: 'center',
-    justifyContent: 'center',
     marginRight: 12,
   },
   tripContent: {

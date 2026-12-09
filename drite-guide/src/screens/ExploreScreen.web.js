@@ -19,6 +19,7 @@ import { useAppData } from '../context/AppDataContext';
 import { getCategoryLabel, getImageSource } from '../utils/placeMeta';
 import { useTranslation } from '../context/TranslationContext';
 import colors from '../theme/colors';
+import { raisedButton, raisedOutlineButton } from '../theme/buttons';
 import { logWarning } from '../utils/logger';
 import FastImage from '../components/FastImage';
 import useDeviceLayout, { getGridColumns } from '../hooks/useDeviceLayout';
@@ -1561,6 +1562,7 @@ const styles = StyleSheet.create({
   },
 
   clearFiltersButton: {
+    ...raisedOutlineButton,
     minHeight: 44,
     borderRadius: 15,
     borderWidth: 1.5,
@@ -1764,6 +1766,7 @@ const styles = StyleSheet.create({
   },
 
   placePreviewButton: {
+    ...raisedButton,
     height: 52,
     borderRadius: 16,
     backgroundColor: '#D62828',

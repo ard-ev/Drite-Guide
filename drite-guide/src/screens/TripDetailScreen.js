@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import IconTile from '../components/IconTile';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
 import CreateTripModal from '../components/CreateTripModal';
@@ -24,6 +25,7 @@ import TripPlaceScheduleModal from '../components/TripPlaceScheduleModal';
 import { useAppData } from '../context/AppDataContext';
 import { useAuth } from '../context/AuthContext';
 import colors from '../theme/colors';
+import { raisedButton, raisedLightButton } from '../theme/buttons';
 import { formatDateForDisplay, formatDateRangeForDisplay } from '../utils/dateFormat';
 import { formatTimeForDisplay } from '../utils/timeFormat';
 import { getImageSource } from '../utils/placeMeta';
@@ -34,6 +36,7 @@ import { getProfileDisplayName } from '../components/TripFriendPicker';
 import { useTranslation } from '../context/TranslationContext';
 import BackButton from '../components/BackButton';
 import DeleteButton from '../components/DeleteButton';
+import PillButton from '../components/PillButton';
 import confirmDelete from '../utils/confirmDelete';
 
 export default function TripDetailScreen({ route }) {
@@ -344,11 +347,16 @@ export default function TripDetailScreen({ route }) {
 
   const getVisitMeta = (tripPlace) => {
     const date = tripPlace.visitDate || tripPlace.visit_date;
-    const formattedDate = formatDateForDisplay(date);
+    const endDate = tripPlace.visitEndDate || tripPlace.visit_end_date;
+    // A visit over several days shows its first and last day.
+    const formattedDate =
+      date && endDate && endDate !== date
+        ? formatDateRangeForDisplay(date, endDate)
+        : formatDateForDisplay(date);
     const startTime = formatTimeForDisplay(tripPlace.visitStartTime || tripPlace.visit_start_time);
     const endTime = formatTimeForDisplay(tripPlace.visitEndTime || tripPlace.visit_end_time);
     const timeRange = startTime || endTime ? `${startTime || '--:--'} - ${endTime || '--:--'}` : '';
-    return [formattedDate, timeRange].filter(Boolean).join(' - ') || 'Visit time not set';
+    return [formattedDate, timeRange].filter(Boolean).join(' · ') || 'Visit time not set';
   };
 
   const existingPlaceIds = (trip?.places || []).map(
@@ -450,9 +458,7 @@ export default function TripDetailScreen({ route }) {
           </View>
 
           <View style={styles.heroCard}>
-            <View style={styles.tripBadge}>
-              <Ionicons name="calendar-outline" size={20} color={colors.primary} />
-            </View>
+            <IconTile icon="calendar-outline" size={48} iconSize={22} style={styles.tripBadge} />
             <Text style={styles.tripTitle}>{trip.title}</Text>
             <Text style={styles.tripDateRange}>
               {formatDateRangeForDisplay(trip.start_date, trip.end_date)}
@@ -463,14 +469,12 @@ export default function TripDetailScreen({ route }) {
 
             <View style={styles.actionRow}>
               {canEditTrip ? (
-                <TouchableOpacity
+                <PillButton
+                  label="Add Place"
+                  icon="add"
                   style={styles.actionButton}
-                  activeOpacity={0.88}
                   onPress={() => setPlacePickerVisible(true)}
-                >
-                  <Ionicons name="add-circle-outline" size={18} color={colors.white} />
-                  <Text style={styles.actionButtonText}>Add Place</Text>
-                </TouchableOpacity>
+                />
               ) : null}
 
               {isOwner ? (
@@ -663,14 +667,13 @@ export default function TripDetailScreen({ route }) {
 
                       {canEditTrip ? (
                       <View style={styles.placeActionRow}>
-                        <TouchableOpacity
+                        <PillButton
+                          variant="secondary"
+                          label="Edit Visit"
+                          icon="time-outline"
                           style={styles.placeActionButton}
-                          activeOpacity={0.88}
                           onPress={() => setEditingTripPlace(tripPlace)}
-                        >
-                          <Ionicons name="time-outline" size={16} color={colors.primary} />
-                          <Text style={styles.placeActionText}>Edit Visit</Text>
-                        </TouchableOpacity>
+                        />
 
                         <DeleteButton
                           showLabel
@@ -794,12 +797,6 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   tripBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 15,
-    backgroundColor: '#FDECEC',
-    alignItems: 'center',
-    justifyContent: 'center',
     marginBottom: 14,
   },
   tripTitle: {
@@ -828,25 +825,10 @@ const styles = StyleSheet.create({
   actionButton: {
     flexGrow: 1,
     minWidth: 132,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primary,
-    borderWidth: 0,
-    borderRadius: 16,
-    paddingVertical: 13,
-    gap: 8,
   },
   deleteTripButton: {
     flexGrow: 1,
     minWidth: 132,
-    borderRadius: 16,
-    minHeight: 46,
-  },
-  actionButtonText: {
-    color: colors.white,
-    fontSize: 14,
-    fontWeight: '800',
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -894,6 +876,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inviteAccept: {
+    ...raisedButton,
     backgroundColor: colors.primary,
   },
   inviteAcceptText: {
@@ -902,6 +885,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   inviteDecline: {
+    ...raisedLightButton,
     backgroundColor: '#F3F4F6',
   },
   inviteDeclineText: {
@@ -1038,21 +1022,9 @@ const styles = StyleSheet.create({
   placeActionButton: {
     flexGrow: 1,
     minWidth: 130,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingVertical: 11,
-    gap: 6,
   },
   removePlaceButton: {
     flexGrow: 1,
     minWidth: 130,
-  },
-  placeActionText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.primary,
   },
 });

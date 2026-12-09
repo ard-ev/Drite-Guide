@@ -20,6 +20,7 @@ import * as Location from 'expo-location';
 import Constants from 'expo-constants';
 
 import colors from '../theme/colors';
+import { raisedButton, raisedOutlineButton } from '../theme/buttons';
 import { useAppData } from '../context/AppDataContext';
 import { getCategoryLabel, getImageSource } from '../utils/placeMeta';
 import { useTranslation } from '../context/TranslationContext';
@@ -1863,6 +1864,7 @@ const styles = StyleSheet.create({
     },
 
     showAllButton: {
+        ...raisedButton,
         flex: 1,
         minHeight: 48,
         borderRadius: 16,
@@ -1881,6 +1883,7 @@ const styles = StyleSheet.create({
     },
 
     clearFiltersButton: {
+        ...raisedOutlineButton,
         minHeight: 44,
         borderRadius: 14,
         borderWidth: 1.5,

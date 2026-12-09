@@ -16,6 +16,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { useAuth } from '../context/AuthContext';
 import colors from '../theme/colors';
+import { raisedButton } from '../theme/buttons';
 import { translate } from '../i18n/translations';
 import useAppRefresh from '../hooks/useAppRefresh';
 import BackButton from '../components/BackButton';
@@ -274,6 +275,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   saveButton: {
+    ...raisedButton,
     backgroundColor: colors.primary,
     borderRadius: 18,
     paddingVertical: 16,

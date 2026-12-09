@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import colors from '../theme/colors';
+import { raisedButton } from '../theme/buttons';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
@@ -345,6 +346,7 @@ const styles = StyleSheet.create({
     },
 
     primaryButton: {
+        ...raisedButton,
         backgroundColor: colors.primary,
         paddingVertical: 15,
         borderRadius: 16,

@@ -151,6 +151,8 @@ function normalizeStoredTripPlaces(trip) {
       trip_id: tripPlace.trip_id || trip?.id,
       place_id: tripPlace.place_id || tripPlace.placeId,
       visit_date: tripPlace.visit_date || tripPlace.visitDate || null,
+
+      visit_end_date: tripPlace.visit_end_date || tripPlace.visitEndDate || null,
       visit_start_time:
         tripPlace.visit_start_time || tripPlace.visitStartTime || null,
       visit_end_time:
@@ -407,6 +409,8 @@ export async function addPlaceToTrip(tripId, payload) {
     trip_id: tripId,
     place_id: payload.place_id,
     visit_date: payload.visit_date || null,
+
+    visit_end_date: payload.visit_end_date || null,
     visit_start_time: payload.visit_start_time || null,
     visit_end_time: payload.visit_end_time || null,
     note: payload.note || null,
@@ -456,6 +460,8 @@ export async function updateTripPlace(tripId, tripPlaceId, payload) {
     updatedTripPlace = {
       ...tripPlace,
       visit_date: payload.visit_date || null,
+
+      visit_end_date: payload.visit_end_date || null,
       visit_start_time: payload.visit_start_time || null,
       visit_end_time: payload.visit_end_time || null,
       note: payload.note || null,

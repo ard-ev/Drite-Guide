@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import colors from '../theme/colors';
+import { raisedButton, raisedLightButton } from '../theme/buttons';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { DEFAULT_PROFILE_PICTURE_URL } from '../config/assets';
 import { useAuth } from '../context/AuthContext';
@@ -637,6 +638,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   requestAccept: {
+    ...raisedButton,
     backgroundColor: colors.primary,
   },
   requestAcceptText: {
@@ -645,6 +647,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   requestDecline: {
+    ...raisedLightButton,
     backgroundColor: '#FFFFFF',
   },
   requestDeclineText: {
@@ -758,6 +761,7 @@ const styles = StyleSheet.create({
   },
 
   followButton: {
+    ...raisedButton,
     minWidth: 150,
     minHeight: 46,
     borderRadius: 16,
@@ -774,6 +778,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.primary,
+    // Keeps the raised bottom edge, in the outline's red.
+    borderBottomWidth: 3,
+    borderBottomColor: colors.primary,
   },
 
   followButtonDisabled: {

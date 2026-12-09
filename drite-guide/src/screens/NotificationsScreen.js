@@ -22,6 +22,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationsContext';
 import { useTranslation } from '../context/TranslationContext';
 import colors from '../theme/colors';
+import { raisedButton, raisedLightButton } from '../theme/buttons';
 import { acceptFollowRequest, declineFollowRequest } from '../services/profileService';
 import { getSupabaseErrorMessage } from '../services/supabaseService';
 import BackButton from '../components/BackButton';
@@ -37,6 +38,88 @@ const MESSAGE_KEY_BY_TYPE = {
   follow_request: 'notificationInbox.followRequest',
   follow_request_accepted: 'notificationInbox.followRequestAccepted',
 };
+
+// Trip reminders, written by the daily job in the database. Each trip keeps
+// one of several texts (variant), the same as in its push.
+const REMINDER_TYPES = new Set(['trip_starts_soon', 'trip_incomplete']);
+const REMINDER_AMBER = '#D97706';
+
+function getReminderMessageKey(item) {
+  const variant = Number(item.variant) || 0;
+
+  if (item.type === 'trip_starts_soon') {
+    return `notificationInbox.tripStartsSoon${variant}`;
+  }
+
+  const reason = item.meta?.reason === 'no_places' ? 'NoPlaces' : 'Unscheduled';
+  return `notificationInbox.tripIncomplete${reason}${variant}`;
+}
+
+// The tile in place of the avatar: a red countdown before the trip, an amber
+// map for a plan that still needs work.
+function ReminderTile({ item, t }) {
+  if (item.type === 'trip_starts_soon') {
+    return (
+      <View style={styles.avatarWrap}>
+        <View style={[styles.reminderTile, styles.reminderTileSoon]}>
+          <Text style={styles.reminderTileNumber}>{item.meta?.days ?? 2}</Text>
+          <Text style={styles.reminderTileUnit}>{t('notificationInbox.reminderDays')}</Text>
+        </View>
+        <View style={[styles.typeBadge, styles.typeBadgeTop]}>
+          <Ionicons name="airplane" size={11} color="#FFFFFF" />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.avatarWrap}>
+      <View style={[styles.reminderTile, styles.reminderTileIncomplete]}>
+        <Ionicons name="map-outline" size={22} color={REMINDER_AMBER} />
+      </View>
+      <View style={[styles.typeBadge, styles.typeBadgeAmber]}>
+        <Ionicons name="create-outline" size={11} color="#FFFFFF" />
+      </View>
+    </View>
+  );
+}
+
+// Above the text: what kind of reminder; below it, for an unfinished plan, how
+// many places already have a day.
+function ReminderEyebrow({ item, t }) {
+  const isSoon = item.type === 'trip_starts_soon';
+
+  return (
+    <Text style={[styles.reminderEyebrow, !isSoon && styles.reminderEyebrowAmber]}>
+      {t(isSoon ? 'notificationInbox.reminderStartsSoon' : 'notificationInbox.reminderIncomplete')}
+    </Text>
+  );
+}
+
+function ReminderProgress({ item, t }) {
+  if (item.type !== 'trip_incomplete') {
+    return null;
+  }
+
+  const total = Number(item.meta?.total) || 0;
+  const scheduled = Math.min(Number(item.meta?.scheduled) || 0, total);
+  const share = total > 0 ? scheduled / total : 0;
+
+  return (
+    <View style={styles.reminderProgress}>
+      {total > 0 ? (
+        <View style={styles.reminderTrack}>
+          <View style={[styles.reminderFill, { width: `${Math.max(share * 100, 6)}%` }]} />
+        </View>
+      ) : null}
+      <Text style={styles.reminderProgressText}>
+        {total > 0
+          ? t('notificationInbox.reminderPlacesPlanned', { scheduled, total })
+          : t('notificationInbox.reminderNoPlaces')}
+      </Text>
+    </View>
+  );
+}
 
 // Types that open the other person's profile.
 const OPENS_PROFILE = new Set(['new_follower', 'follow_request', 'follow_request_accepted']);
@@ -54,7 +137,14 @@ const ICON_BY_TYPE = {
 };
 
 // Types whose trip the user can still open.
-const OPENS_TRIP = new Set(['trip_invite', 'trip_invite_accepted', 'trip_invite_declined', 'trip_member_left']);
+const OPENS_TRIP = new Set([
+  'trip_invite',
+  'trip_invite_accepted',
+  'trip_invite_declined',
+  'trip_member_left',
+  'trip_starts_soon',
+  'trip_incomplete',
+]);
 
 function getTimeAgo(createdAt, t) {
   const minutes = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000);
@@ -303,7 +393,11 @@ export default function NotificationsScreen() {
 
           {notifications.map((item) => {
             const name = getProfileDisplayName(item.actor) || t('tripInvites.someone');
-            const message = t(MESSAGE_KEY_BY_TYPE[item.type] || 'notificationInbox.title', {
+            const isReminder = REMINDER_TYPES.has(item.type);
+            const messageKey = isReminder
+              ? getReminderMessageKey(item)
+              : MESSAGE_KEY_BY_TYPE[item.type] || 'notificationInbox.title';
+            const message = t(messageKey, {
               name,
               title: item.trip_title || t('notificationInbox.aTrip'),
             });
@@ -327,18 +421,24 @@ export default function NotificationsScreen() {
                   onPress={() => handleOpen(item)}
                   onLongPress={() => handleLongPress(item)}
                 >
-                  <View style={styles.avatarWrap}>
-                    <ProfileAvatar
-                      profilePicturePath={item.actor?.profile_picture_path}
-                      style={styles.avatar}
-                    />
-                    <View style={styles.typeBadge}>
-                      <Ionicons name={ICON_BY_TYPE[item.type] || 'notifications-outline'} size={12} color="#FFFFFF" />
+                  {isReminder ? (
+                    <ReminderTile item={item} t={t} />
+                  ) : (
+                    <View style={styles.avatarWrap}>
+                      <ProfileAvatar
+                        profilePicturePath={item.actor?.profile_picture_path}
+                        style={styles.avatar}
+                      />
+                      <View style={styles.typeBadge}>
+                        <Ionicons name={ICON_BY_TYPE[item.type] || 'notifications-outline'} size={12} color="#FFFFFF" />
+                      </View>
                     </View>
-                  </View>
+                  )}
 
                   <View style={styles.itemBody}>
+                    {isReminder ? <ReminderEyebrow item={item} t={t} /> : null}
                     <Text style={[styles.itemText, isUnread && styles.itemTextUnread]}>{message}</Text>
+                    {isReminder ? <ReminderProgress item={item} t={t} /> : null}
                     <Text style={styles.itemTime}>{getTimeAgo(item.created_at, t)}</Text>
                     {item.type === 'trip_invite' ? renderInviteState(item) : null}
                     {item.type === 'follow_request' ? renderFollowRequest(item) : null}
@@ -463,6 +563,76 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  reminderTile: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reminderTileSoon: {
+    ...raisedButton,
+    backgroundColor: colors.primary,
+  },
+  reminderTileNumber: {
+    fontSize: 19,
+    lineHeight: 21,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  reminderTileUnit: {
+    marginTop: -1,
+    fontSize: 9,
+    fontWeight: '800',
+    color: 'rgba(255,255,255,0.85)',
+  },
+  reminderTileIncomplete: {
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderBottomWidth: 3,
+    borderBottomColor: '#FCD34D',
+  },
+  // On the countdown tile the badge sits top right, clear of "days".
+  typeBadgeTop: {
+    top: -4,
+    bottom: 'auto',
+  },
+  typeBadgeAmber: {
+    backgroundColor: REMINDER_AMBER,
+  },
+  reminderEyebrow: {
+    marginBottom: 3,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    color: colors.primary,
+  },
+  reminderEyebrowAmber: {
+    color: REMINDER_AMBER,
+  },
+  reminderProgress: {
+    marginTop: 8,
+  },
+  reminderTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#F3F4F6',
+    overflow: 'hidden',
+  },
+  reminderFill: {
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: '#F59E0B',
+  },
+  reminderProgressText: {
+    marginTop: 5,
+    alignSelf: 'flex-start',
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#92400E',
+  },
   itemBody: {
     flex: 1,
   },
@@ -505,6 +675,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inviteAccept: {
+    ...raisedButton,
     backgroundColor: colors.primary,
   },
   inviteAcceptText: {
@@ -513,6 +684,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   inviteDecline: {
+    ...raisedLightButton,
     backgroundColor: '#F3F4F6',
   },
   inviteDeclineText: {

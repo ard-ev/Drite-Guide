@@ -13,8 +13,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import IconTile from '../components/IconTile';
 import { useNavigation } from '@react-navigation/native';
 import colors from '../theme/colors';
+import { raisedButton } from '../theme/buttons';
 import { useTranslation } from '../context/TranslationContext';
 import { useAuth } from '../context/AuthContext';
 import { safeGetItem, safeSetItem } from '../utils/storage';
@@ -277,22 +279,17 @@ export default function NotificationSettingsScreen() {
                         <Text style={styles.sectionTitle}>{t('notifications.emailSection')}</Text>
 
                         <View style={styles.emailSourceCard}>
-                            <View
-                                style={[
-                                    styles.emailSourceIconWrap,
-                                    canManageEmailContent && styles.emailSourceIconWrapVerified,
-                                ]}
-                            >
-                                <Ionicons
-                                    name={
-                                        canManageEmailContent
-                                            ? 'shield-checkmark-outline'
-                                            : 'mail-unread-outline'
-                                    }
-                                    size={20}
-                                    color={canManageEmailContent ? '#047857' : colors.primary}
-                                />
-                            </View>
+                            <IconTile
+                                icon={
+                                    canManageEmailContent
+                                        ? 'shield-checkmark-outline'
+                                        : 'mail-unread-outline'
+                                }
+                                tone={canManageEmailContent ? 'green' : 'red'}
+                                size={38}
+                                iconSize={19}
+                                style={styles.emailSourceIconWrap}
+                            />
 
                             <View style={styles.emailSourceTextWrap}>
                                 <Text style={styles.emailSourceTitle}>
@@ -509,17 +506,7 @@ const styles = StyleSheet.create({
     },
 
     emailSourceIconWrap: {
-        width: 38,
-        height: 38,
-        borderRadius: 12,
-        backgroundColor: colors.primary + '12',
-        alignItems: 'center',
-        justifyContent: 'center',
         marginRight: 12,
-    },
-
-    emailSourceIconWrapVerified: {
-        backgroundColor: '#D1FAE5',
     },
 
     emailSourceTextWrap: {
@@ -560,6 +547,7 @@ const styles = StyleSheet.create({
     },
 
     saveButton: {
+        ...raisedButton,
         backgroundColor: colors.primary,
         borderRadius: 18,
         paddingVertical: 16,

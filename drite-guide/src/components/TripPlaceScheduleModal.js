@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import CalendarPickerModal from './CalendarPickerModal';
 import colors from '../theme/colors';
+import { raisedButton } from '../theme/buttons';
 import {
   formatDateForDisplay,
   formatDateRangeForDisplay,
@@ -39,10 +40,13 @@ export default function TripPlaceScheduleModal({
 }) {
   const insets = useSafeAreaInsets();
   const [visitDate, setVisitDate] = useState('');
+  // Last day of a visit over several days; empty for a one-day visit.
+  const [visitEndDate, setVisitEndDate] = useState('');
   const [visitStartTime, setVisitStartTime] = useState('');
   const [visitEndTime, setVisitEndTime] = useState('');
   const [note, setNote] = useState('');
-  const [datePickerVisible, setDatePickerVisible] = useState(false);
+  // Which date the calendar is picking: 'start', 'end' or null (closed).
+  const [datePickerTarget, setDatePickerTarget] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isMounted, setIsMounted] = useState(visible);
   const backdropOpacity = useRef(new Animated.Value(0)).current;
@@ -99,10 +103,11 @@ export default function TripPlaceScheduleModal({
     }
 
     setVisitDate(initialValues?.visitDate || initialValues?.visit_date || '');
+    setVisitEndDate(initialValues?.visitEndDate || initialValues?.visit_end_date || '');
     setVisitStartTime(formatTimeForDisplay(initialValues?.visitStartTime || initialValues?.visit_start_time));
     setVisitEndTime(formatTimeForDisplay(initialValues?.visitEndTime || initialValues?.visit_end_time));
     setNote(initialValues?.note || '');
-    setDatePickerVisible(false);
+    setDatePickerTarget(null);
   }, [initialValues, visible]);
 
   const closeWithAnimation = (result) => {
@@ -126,6 +131,7 @@ export default function TripPlaceScheduleModal({
 
   const validate = () => {
     const normalizedVisitDate = normalizeDateInput(visitDate);
+    const normalizedEndDate = normalizeDateInput(visitEndDate);
     const trimmedStartTime = normalizeTimeInput(visitStartTime);
     const trimmedEndTime = normalizeTimeInput(visitEndTime);
 
@@ -140,6 +146,26 @@ export default function TripPlaceScheduleModal({
     }
 
     if (normalizedVisitDate && trip?.end_date && normalizedVisitDate > trip.end_date) {
+      Alert.alert('Invalid visit date', 'Visit date must be within the trip date range.');
+      return false;
+    }
+
+    if (normalizedEndDate && !isIsoDate(normalizedEndDate)) {
+      Alert.alert('Invalid date', 'Use the date format DD.MM.YYYY.');
+      return false;
+    }
+
+    if (normalizedEndDate && !normalizedVisitDate) {
+      Alert.alert('Missing visit date', 'Choose the first day before the last day.');
+      return false;
+    }
+
+    if (normalizedEndDate && normalizedEndDate < normalizedVisitDate) {
+      Alert.alert('Invalid visit dates', 'The last day must be on or after the first day.');
+      return false;
+    }
+
+    if (normalizedEndDate && trip?.end_date && normalizedEndDate > trip.end_date) {
       Alert.alert('Invalid visit date', 'Visit date must be within the trip date range.');
       return false;
     }
@@ -179,6 +205,8 @@ export default function TripPlaceScheduleModal({
         }
 
         const tripPlaceDate = normalizeDateInput(tripPlace.visitDate || tripPlace.visit_date);
+        const tripPlaceEndDate =
+          normalizeDateInput(tripPlace.visitEndDate || tripPlace.visit_end_date) || tripPlaceDate;
         const tripPlaceStartTime = normalizeTimeInput(
           tripPlace.visitStartTime || tripPlace.visit_start_time
         );
@@ -190,8 +218,13 @@ export default function TripPlaceScheduleModal({
           return false;
         }
 
+        // The times apply to every day of a visit, so two visits clash when
+        // their days overlap and their times overlap.
+        const lastDay = normalizedEndDate || normalizedVisitDate;
+
         return (
-          tripPlaceDate === normalizedVisitDate &&
+          normalizedVisitDate <= tripPlaceEndDate &&
+          lastDay >= tripPlaceDate &&
           trimmedStartTime < tripPlaceEndTime &&
           trimmedEndTime > tripPlaceStartTime
         );
@@ -217,10 +250,16 @@ export default function TripPlaceScheduleModal({
 
     setIsSaving(true);
     const normalizedVisitDate = normalizeDateInput(visitDate);
+    const normalizedEndDate = normalizeDateInput(visitEndDate);
     const normalizedStartTime = normalizeTimeInput(visitStartTime);
     const normalizedEndTime = normalizeTimeInput(visitEndTime);
     const result = await onSave({
       visit_date: normalizedVisitDate || null,
+      // Only kept for a visit over more than one day.
+      visit_end_date:
+        normalizedVisitDate && normalizedEndDate && normalizedEndDate !== normalizedVisitDate
+          ? normalizedEndDate
+          : null,
       visit_start_time: normalizedStartTime || null,
       visit_end_time: normalizedEndTime || null,
       note: note.trim() || null,
@@ -270,23 +309,54 @@ export default function TripPlaceScheduleModal({
               {formatDateRangeForDisplay(trip?.start_date, trip?.end_date)}
             </Text>
 
-            <Text style={styles.label}>Visit Date</Text>
-            <View style={styles.dateInputRow}>
-              <TextInput
-                style={[styles.input, styles.dateInput]}
-                value={formatDateForDisplay(visitDate)}
-                onChangeText={(text) => setVisitDate(parseDisplayDateToIso(text))}
-                placeholder="12.06.2026"
-                placeholderTextColor="#A1A1AA"
-              />
-              <TouchableOpacity
-                style={styles.calendarButton}
-                activeOpacity={0.86}
-                onPress={() => setDatePickerVisible(true)}
-              >
-                <Ionicons name="calendar-outline" size={19} color={colors.primary} />
-              </TouchableOpacity>
+            <View style={styles.dateRow}>
+              <View style={styles.dateField}>
+                <Text style={styles.label}>From</Text>
+                <View style={styles.dateInputRow}>
+                  <TextInput
+                    style={[styles.input, styles.dateInput]}
+                    value={formatDateForDisplay(visitDate)}
+                    onChangeText={(text) => setVisitDate(parseDisplayDateToIso(text))}
+                    placeholder="12.06.2026"
+                    placeholderTextColor="#A1A1AA"
+                  />
+                  <TouchableOpacity
+                    style={styles.calendarButton}
+                    activeOpacity={0.86}
+                    onPress={() => setDatePickerTarget('start')}
+                    accessibilityLabel="Choose the first day"
+                  >
+                    <Ionicons name="calendar-outline" size={19} color={colors.primary} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={styles.dateField}>
+                <Text style={styles.label}>
+                  Until <Text style={styles.labelHint}>(optional)</Text>
+                </Text>
+                <View style={styles.dateInputRow}>
+                  <TextInput
+                    style={[styles.input, styles.dateInput]}
+                    value={formatDateForDisplay(visitEndDate)}
+                    onChangeText={(text) => setVisitEndDate(parseDisplayDateToIso(text))}
+                    placeholder="14.06.2026"
+                    placeholderTextColor="#A1A1AA"
+                  />
+                  <TouchableOpacity
+                    style={styles.calendarButton}
+                    activeOpacity={0.86}
+                    onPress={() => setDatePickerTarget('end')}
+                    accessibilityLabel="Choose the last day"
+                  >
+                    <Ionicons name="calendar-outline" size={19} color={colors.primary} />
+                  </TouchableOpacity>
+                </View>
+              </View>
             </View>
+            <Text style={styles.dateHint}>
+              Set a last day to plan this place over several days. The times apply to each day.
+            </Text>
 
             <View style={styles.timeRow}>
               <View style={styles.timeField}>
@@ -337,14 +407,22 @@ export default function TripPlaceScheduleModal({
       </KeyboardAvoidingView>
 
       <CalendarPickerModal
-        visible={datePickerVisible}
-        value={visitDate}
-        minDate={trip?.start_date}
+        visible={Boolean(datePickerTarget)}
+        value={datePickerTarget === 'end' ? visitEndDate || visitDate : visitDate}
+        minDate={datePickerTarget === 'end' ? visitDate || trip?.start_date : trip?.start_date}
         maxDate={trip?.end_date}
-        onClose={() => setDatePickerVisible(false)}
+        onClose={() => setDatePickerTarget(null)}
         onSelect={(date) => {
-          setVisitDate(date);
-          setDatePickerVisible(false);
+          if (datePickerTarget === 'end') {
+            setVisitEndDate(date);
+          } else {
+            setVisitDate(date);
+            // A new first day after the last day would make the range invalid.
+            if (visitEndDate && date > visitEndDate) {
+              setVisitEndDate('');
+            }
+          }
+          setDatePickerTarget(null);
         }}
       />
     </Modal>
@@ -433,6 +511,26 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#222222',
   },
+  labelHint: {
+    fontWeight: '500',
+    color: '#9CA3AF',
+  },
+  dateRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  dateField: {
+    flex: 1,
+    minWidth: 150,
+  },
+  dateHint: {
+    marginTop: -6,
+    marginBottom: 14,
+    fontSize: 12,
+    lineHeight: 17,
+    color: '#6B7280',
+  },
   dateInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -441,6 +539,9 @@ const styles = StyleSheet.create({
   },
   dateInput: {
     flex: 1,
+    // Lets the field shrink next to its calendar button (web inputs keep a
+    // wide default width otherwise).
+    minWidth: 0,
     marginBottom: 0,
   },
   calendarButton: {
@@ -465,6 +566,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   saveButton: {
+    ...raisedButton,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

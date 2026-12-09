@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import colors from '../theme/colors';
+import { raisedButton } from '../theme/buttons';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { DEFAULT_PROFILE_PICTURE_URL } from '../config/assets';
 import { useAuth } from '../context/AuthContext';
@@ -359,6 +360,7 @@ const styles = StyleSheet.create({
   },
 
   followButton: {
+    ...raisedButton,
     minWidth: 88,
     minHeight: 38,
     borderRadius: 14,
@@ -372,6 +374,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.primary,
+    // Keeps the raised bottom edge, in the outline's red.
+    borderBottomWidth: 3,
+    borderBottomColor: colors.primary,
   },
 
   followButtonDisabled: {

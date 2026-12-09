@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import ProfileAvatar from '../components/ProfileAvatar';
 import colors from '../theme/colors';
+import { raisedButton, raisedLightButton } from '../theme/buttons';
 import { useAuth } from '../context/AuthContext';
 import { getProfileByUsername } from '../services/profileService';
 import { useTranslation } from '../context/TranslationContext';
@@ -727,6 +728,7 @@ const styles = StyleSheet.create({
     },
 
     primaryButton: {
+        ...raisedButton,
         width: '100%',
         backgroundColor: colors.primary,
         paddingVertical: 15,
@@ -742,6 +744,7 @@ const styles = StyleSheet.create({
     },
 
     secondaryButton: {
+        ...raisedLightButton,
         width: '100%',
         backgroundColor: colors.white,
         borderWidth: 1,
@@ -871,6 +874,7 @@ const styles = StyleSheet.create({
     },
 
     logoutButton: {
+        ...raisedButton,
         width: '100%',
         backgroundColor: colors.primary,
         paddingVertical: 15,

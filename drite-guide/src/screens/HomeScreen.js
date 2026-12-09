@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   Keyboard,
   Linking,
   Platform,
+  PixelRatio,
   useWindowDimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -18,8 +19,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VideoView, useVideoPlayer } from 'expo-video';
+import { LinearGradient } from 'expo-linear-gradient';
 import ProfileAvatar from '../components/ProfileAvatar';
 import colors from '../theme/colors';
+import { raisedButton } from '../theme/buttons';
 import { useAppData } from '../context/AppDataContext';
 import { useAuth } from '../context/AuthContext';
 import { getCategoryLabel, getImageSource } from '../utils/placeMeta';
@@ -29,12 +32,12 @@ import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
 import useDeviceLayout, { getGridColumns } from '../hooks/useDeviceLayout';
 
-const HERO_COUNT = 3;
+const HERO_COUNT = 4;
 const SCREEN_HORIZONTAL_PADDING = 20;
 const HERO_GAP = 14;
 const CATEGORY_GAP = 14;
 // From this content width on, all hero cards are shown side by side.
-const HERO_ROW_MIN_WIDTH = 760;
+const HERO_ROW_MIN_WIDTH = 940;
 const VIDEO_HERO_INDEX = 1;
 const CATEGORY_PRIORITY = [
   'restaurants',
@@ -51,8 +54,35 @@ const CATEGORY_PRIORITY = [
 const HIDDEN_HOME_CATEGORY_KEYS = ['mosque', 'mosques', 'church', 'churches'];
 const CONTACT_PAGE_URL = 'https://driteguide.com/contact.html';
 
+// The local calendar day, e.g. "2026-12-09": the place of the day changes
+// with it.
+function getLocalDayKey(date = new Date()) {
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+// FNV-1a: spreads neighbouring days over the whole list, so tomorrow's place
+// is not simply the next one in line.
+function hashString(value) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash;
+}
+
+// Everyone sees the same place on the same day; only places with a photo.
+function pickPlaceOfTheDay(places, dayKey) {
+  const candidates = (places || [])
+    .filter((place) => place?.id && place.image)
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+
+  if (candidates.length === 0) return null;
+  return candidates[hashString(dayKey) % candidates.length];
+}
+
 // Carousel on phones; a plain row of cards on wide screens.
-function HeroContainer({ isRow, scrollRef, frameStyle, snapInterval, onScrollEnd, children }) {
+function HeroContainer({ isRow, scrollRef, frameStyle, snapInterval, onScroll, children }) {
   if (isRow) {
     return <>{children}</>;
   }
@@ -67,7 +97,7 @@ function HeroContainer({ isRow, scrollRef, frameStyle, snapInterval, onScrollEnd
       showsHorizontalScrollIndicator={false}
       decelerationRate="fast"
       bounces={false}
-      onMomentumScrollEnd={onScrollEnd}
+      onScroll={onScroll}
       scrollEventThrottle={16}
     >
       {children}
@@ -102,13 +132,29 @@ export default function HomeScreen({ route }) {
   const [cityResults, setCityResults] = useState([]);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const refreshKey = route?.params?.refreshKey;
+  // Re-read on every render (cheap), so the place moves on after midnight.
+  const dayKey = getLocalDayKey();
+  const dailyPlace = useMemo(() => pickPlaceOfTheDay(places, dayKey), [places, dayKey]);
+  const dailyPlaceCity = dailyPlace
+    ? cities.find((city) => String(city.id) === String(dailyPlace.cityId))?.name
+    : '';
+  const dailyPlaceMeta = dailyPlace
+    ? [
+        getCategoryLabel(dailyPlace.categoryId, dailyPlace.categoryName, language),
+        dailyPlaceCity,
+      ].filter(Boolean).join(' · ')
+    : '';
   const availableWidth = Math.max(windowWidth - SCREEN_HORIZONTAL_PADDING * 2, 0);
   // Wide screens show the three hero cards next to each other instead of a
   // swipeable carousel.
   const isHeroRow = availableWidth >= HERO_ROW_MIN_WIDTH;
+  // In the carousel a card must be a whole number of screen pixels wide:
+  // otherwise each snap position lands a fraction of a pixel off and a thin
+  // strip of the neighbouring card (the dark partner card next to the video)
+  // shows at the edge.
   const heroWidth = isHeroRow
     ? Math.floor((availableWidth - HERO_GAP * (HERO_COUNT - 1)) / HERO_COUNT)
-    : availableWidth;
+    : Math.floor(availableWidth * PixelRatio.get()) / PixelRatio.get();
   const baseHeroHeight = isHeroRow ? 250 : heroWidth < 250 ? 230 : heroWidth < 370 ? 218 : 206;
   const heroHeight = Math.round(baseHeroHeight * Math.max(1, fontScale));
   const heroFrameStyle = { width: heroWidth, height: heroHeight };
@@ -163,16 +209,15 @@ export default function HomeScreen({ route }) {
     if (hasSearched || heroWidth <= 0 || isHeroRow) return;
 
     const interval = setInterval(() => {
-      setActiveHeroIndex((currentIndex) => {
-        const nextIndex = (currentIndex + 1) % HERO_COUNT;
+      // From the last card this slides on to the copy of the first card
+      // (position HERO_COUNT); handleHeroScroll then jumps back to the start.
+      const nextPosition = activeHeroIndexRef.current + 1;
 
-        heroScrollRef.current?.scrollTo({
-          x: nextIndex * heroWidth,
-          animated: true,
-        });
-
-        return nextIndex;
+      heroScrollRef.current?.scrollTo({
+        x: nextPosition * heroWidth,
+        animated: true,
       });
+      setActiveHeroIndex(nextPosition % HERO_COUNT);
     }, 10000);
 
     return () => clearInterval(interval);
@@ -608,11 +653,31 @@ export default function HomeScreen({ route }) {
     Linking.openURL(CONTACT_PAGE_URL);
   };
 
-  const handleHeroScrollEnd = (event) => {
+  // Runs while the carousel scrolls, so the dots follow a swipe at once (the
+  // web never sends a momentum end event); same index → no re-render.
+  const handleHeroScroll = (event) => {
+    if (heroWidth <= 0) return;
+
     const offsetX = event.nativeEvent.contentOffset.x;
-    const index = heroWidth > 0 ? Math.round(offsetX / heroWidth) : 0;
-    setActiveHeroIndex(Math.max(0, Math.min(index, HERO_COUNT - 1)));
+    const position = Math.max(0, Math.min(Math.round(offsetX / heroWidth), HERO_COUNT));
+
+    // Arrived on the copy of the first card: jump to the real one. Both look
+    // the same, so the jump cannot be seen.
+    if (offsetX >= HERO_COUNT * heroWidth - 1) {
+      heroScrollRef.current?.scrollTo({ x: 0, animated: false });
+    }
+
+    setActiveHeroIndex(position % HERO_COUNT);
   };
+
+  // The first hero card; also shown again after the last card for the loop.
+  const introHeroCard = (
+    <View style={[styles.heroCard, heroFrameStyle]}>
+      <Text style={styles.heroEyebrow}>{t('home.heroEyebrow')}</Text>
+      <Text style={styles.heroTitle}>{t('home.heroTitle')}</Text>
+      <Text style={styles.heroText}>{t('home.heroText')}</Text>
+    </View>
+  );
 
   return (
     <View style={styles.screen}>
@@ -964,17 +1029,9 @@ export default function HomeScreen({ route }) {
                     scrollRef={heroScrollRef}
                     frameStyle={heroFrameStyle}
                     snapInterval={heroWidth}
-                    onScrollEnd={handleHeroScrollEnd}
+                    onScroll={handleHeroScroll}
                   >
-                    <View style={[styles.heroCard, heroFrameStyle]}>
-                      <Text style={styles.heroEyebrow}>{t('home.heroEyebrow')}</Text>
-                      <Text style={styles.heroTitle}>
-                        {t('home.heroTitle')}
-                      </Text>
-                      <Text style={styles.heroText}>
-                        {t('home.heroText')}
-                      </Text>
-                    </View>
+                    {introHeroCard}
 
                     <View style={[styles.videoHeroCard, heroFrameStyle]}>
                       <View style={styles.videoHeroBleed}>
@@ -1013,12 +1070,101 @@ export default function HomeScreen({ route }) {
                         activeOpacity={0.86}
                         onPress={handlePartnerContactPress}
                       >
-                        <Text style={styles.partnerHeroFooterText}>{t('home.partnerButton')}</Text>
-                        <View style={styles.partnerHeroArrow}>
-                          <Text style={styles.partnerHeroArrowText}>→</Text>
+                        <Text style={styles.dailyHeroButtonText}>{t('home.partnerButton')}</Text>
+                        <View style={styles.dailyHeroArrow}>
+                          <Ionicons name="arrow-forward" size={15} color={colors.white} />
                         </View>
                       </TouchableOpacity>
                     </View>
+
+                    {dailyPlace ? (
+                      <TouchableOpacity
+                        style={[styles.dailyHeroCard, heroFrameStyle]}
+                        activeOpacity={0.92}
+                        onPress={() =>
+                          navigation.navigate('PlaceDetails', {
+                            placeId: dailyPlace.id,
+                            place: dailyPlace,
+                          })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t('home.dailyPlaceEyebrow')}: ${dailyPlace.name}`}
+                      >
+                        <FastImage
+                          source={getImageSource(dailyPlace.image)}
+                          style={styles.dailyHeroImage}
+                          resizeMode="cover"
+                        />
+                        <LinearGradient
+                          colors={['rgba(0,0,0,0.38)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.82)']}
+                          locations={[0, 0.36, 1]}
+                          style={styles.dailyHeroShade}
+                        />
+
+                        <View style={styles.dailyHeroTopRow}>
+                          <View style={styles.dailyHeroPill}>
+                            <Ionicons name="sparkles" size={13} color="#FFD166" />
+                            <Text style={styles.dailyHeroPillText}>
+                              {t('home.dailyPlaceEyebrow')}
+                            </Text>
+                          </View>
+
+                          {dailyPlace.rating > 0 ? (
+                            <View style={styles.dailyHeroRating}>
+                              <Ionicons name="star" size={12} color="#F59E0B" />
+                              <Text style={styles.dailyHeroRatingText}>
+                                {dailyPlace.rating.toFixed(1)}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+
+                        <View style={styles.dailyHeroBottom}>
+                          <View style={styles.dailyHeroTextBlock}>
+                            {dailyPlaceMeta ? (
+                              <View style={styles.dailyHeroMetaRow}>
+                                <Ionicons
+                                  name="location-sharp"
+                                  size={12}
+                                  color="rgba(255,255,255,0.85)"
+                                />
+                                <Text style={styles.dailyHeroMeta} numberOfLines={1}>
+                                  {dailyPlaceMeta}
+                                </Text>
+                              </View>
+                            ) : null}
+                            <Text style={styles.dailyHeroName} numberOfLines={2}>
+                              {dailyPlace.name}
+                            </Text>
+                          </View>
+
+                          <View style={styles.dailyHeroButton}>
+                            <Text style={styles.dailyHeroButtonText}>
+                              {t('home.dailyPlaceButton')}
+                            </Text>
+                            <View style={styles.dailyHeroArrow}>
+                              <Ionicons name="arrow-forward" size={15} color={colors.white} />
+                            </View>
+                          </View>
+                        </View>
+                      </TouchableOpacity>
+                    ) : (
+                      // Places are still loading: keep the slot so the dots match.
+                      <View style={[styles.dailyHeroCard, styles.dailyHeroLoading, heroFrameStyle]} />
+                    )}
+
+                    {/* A copy of the first card after the last one: the
+                        carousel slides on to it, then jumps unseen back to the
+                        real first card, so it seems to go round in a loop. */}
+                    {isHeroRow ? null : (
+                      <View
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                        aria-hidden
+                      >
+                        {introHeroCard}
+                      </View>
+                    )}
                   </HeroContainer>
                 </View>
 
@@ -1143,6 +1289,7 @@ const styles = StyleSheet.create({
   },
 
   searchButton: {
+    ...raisedButton,
     backgroundColor: colors.primary,
     minHeight: 46,
     paddingHorizontal: 18,
@@ -1357,6 +1504,8 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.82)',
   },
 
+  // Same pill as the "Discover" button of the place of the day; its text
+  // and arrow reuse the dailyHero* styles.
   partnerHeroFooter: {
     marginTop: 8,
     flexDirection: 'row',
@@ -1364,32 +1513,138 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     backgroundColor: colors.white,
     borderRadius: 999,
-    paddingLeft: 14,
-    paddingRight: 6,
-    paddingVertical: 6,
+    paddingLeft: 12,
+    paddingRight: 5,
+    paddingVertical: 5,
   },
 
-  partnerHeroFooterText: {
+  dailyHeroCard: {
+    borderRadius: 24,
+    overflow: 'hidden',
+    padding: 16,
+    justifyContent: 'space-between',
+    backgroundColor: '#1F2937',
+    boxShadow: '0 8px 16px rgba(0,0,0,0.08)',
+    elevation: 4,
+  },
+
+  dailyHeroLoading: {
+    backgroundColor: '#E5E7EB',
+  },
+
+  dailyHeroImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+
+  dailyHeroShade: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+
+  dailyHeroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  dailyHeroPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(16, 20, 24, 0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+
+  dailyHeroPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.white,
+  },
+
+  dailyHeroRating: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.white,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+
+  dailyHeroRatingText: {
     fontSize: 12,
     fontWeight: '800',
     color: '#101418',
-    marginRight: 10,
   },
 
-  partnerHeroArrow: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+  dailyHeroBottom: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 12,
+  },
+
+  dailyHeroTextBlock: {
+    flex: 1,
+  },
+
+  dailyHeroMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 4,
+  },
+
+  dailyHeroMeta: {
+    flexShrink: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    color: 'rgba(255, 255, 255, 0.85)',
+  },
+
+  dailyHeroName: {
+    fontSize: 24,
+    fontWeight: '800',
+    lineHeight: 29,
+    color: colors.white,
+  },
+
+  dailyHeroButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderRadius: 999,
+    paddingLeft: 12,
+    paddingRight: 5,
+    paddingVertical: 5,
+  },
+
+  dailyHeroButtonText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#101418',
+    marginRight: 8,
+  },
+
+  dailyHeroArrow: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-
-  partnerHeroArrowText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.white,
-    lineHeight: 18,
   },
 
   heroEyebrow: {
