@@ -207,7 +207,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 20,
   },
+  // Phone-sized on every screen: on tablets the day cells would otherwise
+  // grow into large tiles.
   card: {
+    width: '100%',
+    maxWidth: 400,
+    alignSelf: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 18,
@@ -269,10 +274,16 @@ const styles = StyleSheet.create({
   dayCellDisabled: {
     opacity: 0.32,
   },
+  // Fixed line height and no Android font padding, so the number sits in
+  // the middle of the red day tile on every platform.
   dayText: {
     fontSize: 14,
+    lineHeight: 18,
     fontWeight: '700',
     color: '#222222',
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
   dayTextSelected: {
     color: '#FFFFFF',
