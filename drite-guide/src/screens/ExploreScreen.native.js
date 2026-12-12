@@ -28,6 +28,8 @@ import { logWarning } from '../utils/logger';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
 import useDeviceLayout, { getGridColumns } from '../hooks/useDeviceLayout';
+import ExploreMapHero from '../components/ExploreMapHero';
+import MapPlacePreview from '../components/MapPlacePreview';
 
 const FALLBACK_REGION = {
     latitude: 41.3275,
@@ -983,96 +985,16 @@ export default function ExploreScreen({ route }) {
                                 )}
 
                                 {showPlacePreview && selectedPlace && (
-                                    <View style={styles.placePreviewContainer}>
-                                        <View style={styles.placePreviewHandle} />
-
-                                        {selectedPlace.image && (
-                                            <FastImage
-                                                source={getImageSource(selectedPlace.image)}
-                                                style={styles.placePreviewImage}
-                                                resizeMode="cover"
-                                            />
-                                        )}
-
-                                        <View style={styles.placePreviewHeader}>
-                                            <View style={styles.placePreviewHeaderText}>
-                                                <Text style={styles.placePreviewTitle}>
-                                                    {selectedPlace.name}
-                                                </Text>
-
-                                                <View style={styles.previewTagsRow}>
-                                                    <View style={styles.previewTag}>
-                                                        <Text style={styles.previewTagText}>
-                                                            {selectedPlaceCategory}
-                                                        </Text>
-                                                    </View>
-
-                                                    {selectedCity?.name && (
-                                                        <View style={styles.previewTagSecondary}>
-                                                            <Ionicons
-                                                                name="location-outline"
-                                                                size={13}
-                                                                color="#555"
-                                                            />
-                                                            <Text
-                                                                style={
-                                                                    styles.previewTagSecondaryText
-                                                                }
-                                                            >
-                                                                {selectedCity.name}
-                                                            </Text>
-                                                        </View>
-                                                    )}
-                                                </View>
-                                            </View>
-
-                                            <Pressable
-                                                style={styles.placePreviewClose}
-                                                onPress={closePlacePreview}
-                                            >
-                                                <Ionicons
-                                                    name="close"
-                                                    size={20}
-                                                    color={colors.black}
-                                                />
-                                            </Pressable>
-                                        </View>
-
-                                        <View style={styles.placePreviewMetaRow}>
-                                            <View style={styles.placePreviewRatingPill}>
-                                                <Ionicons
-                                                    name="star"
-                                                    size={15}
-                                                    color="#FFB400"
-                                                />
-                                                <Text style={styles.placePreviewRating}>
-                                                    {selectedPlace.rating ?? 'N/A'}
-                                                </Text>
-                                            </View>
-                                        </View>
-
-                                        <Text
-                                            style={styles.placePreviewDescription}
-                                            numberOfLines={3}
-                                        >
-                                            {selectedPlace.description}
-                                        </Text>
-
-                                        <TouchableOpacity
-                                            activeOpacity={0.88}
-                                            style={styles.placePreviewButton}
-                                            onPress={openPlaceDetailsFromPreview}
-                                        >
-                                            <Text style={styles.placePreviewButtonText}>
-                                                {t('explore.openDetails')}
-                                            </Text>
-                                            <Ionicons
-                                                name="arrow-forward"
-                                                size={18}
-                                                color={colors.white}
-                                            />
-                                        </TouchableOpacity>
-                                    </View>
+                                  <MapPlacePreview
+                                    place={selectedPlace}
+                                    categoryLabel={selectedPlaceCategory}
+                                    cityName={selectedCity?.name}
+                                    openLabel={t('explore.openDetails')}
+                                    wide={isWide}
+                                    bottom={24}
+                                    onClose={closePlacePreview}
+                                    onOpen={openPlaceDetailsFromPreview}
+                                  />
                                 )}
                             </SafeAreaView>
 
@@ -1315,7 +1237,24 @@ export default function ExploreScreen({ route }) {
                         <Ionicons name="map-outline" size={24} color="#222222" />
                     </View>
 
-                    {splitView ? null : (
+                    {splitView ? null : cityGridCardStyle ? (
+                        <ExploreMapHero
+                            map={
+                                <WebView
+                                    source={{ html: previewHtml }}
+                                    scrollEnabled={false}
+                                    overScrollMode="never"
+                                    style={styles.webViewMap}
+                                />
+                            }
+                            cardWidth={cityGridCardStyle.width}
+                            columns={cityColumns}
+                            gap={CITY_GRID_GAP}
+                            citiesCount={cities?.length || 0}
+                            placesCount={places?.length || 0}
+                            onOpenMap={handleOpenMap}
+                        />
+                    ) : (
                     <TouchableOpacity
                         style={styles.heroCard}
                         activeOpacity={0.9}

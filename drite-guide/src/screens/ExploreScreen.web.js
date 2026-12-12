@@ -7,7 +7,6 @@ import {
   ScrollView,
   Modal,
   Pressable,
-  Image,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -23,6 +22,8 @@ import { raisedButton, raisedOutlineButton } from '../theme/buttons';
 import { logWarning } from '../utils/logger';
 import FastImage from '../components/FastImage';
 import useDeviceLayout, { getGridColumns } from '../hooks/useDeviceLayout';
+import ExploreMapHero from '../components/ExploreMapHero';
+import MapPlacePreview from '../components/MapPlacePreview';
 
 const NEARBY_RADIUS_KM = 30;
 
@@ -210,7 +211,7 @@ export default function ExploreScreen({ route }) {
   }, [cities]);
 
   const getPlacesCount = (cityId) => {
-    return places.filter((place) => place.cityId === cityId).length;
+    return places.filter((place) => idsMatch(place.cityId, cityId)).length;
   };
 
   const handleCityPress = (cityId) => {
@@ -487,8 +488,7 @@ export default function ExploreScreen({ route }) {
     );
   };
 
-  const previewMapUrl =
-    'https://www.google.com/maps?q=41.3275,19.8187&z=7&output=embed';
+  const previewMapUrl = 'https://www.google.com/maps?q=41.15,20.05&z=7&output=embed';
 
   const expandedMapHtml = `
     <!DOCTYPE html>
@@ -683,6 +683,24 @@ export default function ExploreScreen({ route }) {
             <Ionicons name="map-outline" size={24} color="#222222" />
           </View>
 
+          {cityGridCardStyle ? (
+            <ExploreMapHero
+              map={
+                <iframe
+                  title="Explore Albania Preview"
+                  src={previewMapUrl}
+                  style={styles.webIframe}
+                  loading="lazy"
+                />
+              }
+              cardWidth={cityGridCardStyle.width}
+              columns={cityColumns}
+              gap={CITY_GRID_GAP}
+              citiesCount={cities?.length || 0}
+              placesCount={places?.length || 0}
+              onOpenMap={handleOpenMap}
+            />
+          ) : (
           <TouchableOpacity
             style={styles.heroCard}
             activeOpacity={0.9}
@@ -710,6 +728,7 @@ export default function ExploreScreen({ route }) {
               </Text>
             </View>
           </TouchableOpacity>
+          )}
 
           <Modal
             visible={showMapExpanded}
@@ -833,84 +852,16 @@ export default function ExploreScreen({ route }) {
                 )}
 
                 {showPlacePreview && selectedPlace && (
-                  <View style={styles.placePreviewContainer}>
-                    <View style={styles.placePreviewHandle} />
-
-                    {selectedPlace.image && (
-                      <Image
-                        source={getImageSource(selectedPlace.image)}
-                        style={styles.placePreviewImage}
-                        resizeMode="cover"
-                      />
-                    )}
-
-                    <View style={styles.placePreviewHeader}>
-                      <View style={styles.placePreviewHeaderText}>
-                        <Text style={styles.placePreviewTitle}>
-                          {selectedPlace.name}
-                        </Text>
-
-                        <View style={styles.previewTagsRow}>
-                          <View style={styles.previewTag}>
-                            <Text style={styles.previewTagText}>
-                              {selectedCategory}
-                            </Text>
-                          </View>
-
-                          {selectedCity?.name && (
-                            <View style={styles.previewTagSecondary}>
-                              <Ionicons
-                                name="location-outline"
-                                size={13}
-                                color="#555"
-                              />
-                              <Text style={styles.previewTagSecondaryText}>
-                                {selectedCity.name}
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-                      </View>
-
-                      <Pressable
-                        style={styles.placePreviewClose}
-                        onPress={closePlacePreview}
-                      >
-                        <Ionicons name="close" size={20} color={colors.black} />
-                      </Pressable>
-                    </View>
-
-                    <View style={styles.placePreviewMetaRow}>
-                      <View style={styles.placePreviewRatingPill}>
-                        <Ionicons name="star" size={15} color="#FFB400" />
-                        <Text style={styles.placePreviewRating}>
-                          {selectedPlace.rating ?? 'N/A'}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Text
-                      style={styles.placePreviewDescription}
-                      numberOfLines={3}
-                    >
-                      {selectedPlace.description}
-                    </Text>
-
-                    <TouchableOpacity
-                      activeOpacity={0.88}
-                      style={styles.placePreviewButton}
-                      onPress={openPlaceDetailsFromPreview}
-                    >
-                      <Text style={styles.placePreviewButtonText}>
-                        Open place details
-                      </Text>
-                      <Ionicons
-                        name="arrow-forward"
-                        size={18}
-                        color={colors.white}
-                      />
-                    </TouchableOpacity>
-                  </View>
+                  <MapPlacePreview
+                    place={selectedPlace}
+                    categoryLabel={selectedCategory}
+                    cityName={selectedCity?.name}
+                    openLabel="Open place details"
+                    wide={isWide}
+                    bottom={isWide ? 24 : 86}
+                    onClose={closePlacePreview}
+                    onOpen={openPlaceDetailsFromPreview}
+                  />
                 )}
 
               </SafeAreaView>

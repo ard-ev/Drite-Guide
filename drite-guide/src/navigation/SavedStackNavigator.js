@@ -2,14 +2,14 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { withReadableWidth } from '../components/ReadableWidth';
 import useStackScreenOptions from './stackScreenOptions';
-import SavedScreen from '../screens/SavedScreen';
+import SavedScreen, { SAVED_MAX_WIDTH } from '../screens/SavedScreen';
 import PlaceDetailScreen from '../screens/PlaceDetailScreen';
 import TripDetailScreen from '../screens/TripDetailScreen';
 
 const Stack = createNativeStackNavigator();
 
 // Tablets and unfolded foldables show these screens as a readable centered column.
-const ReadableSavedScreenWide = withReadableWidth(SavedScreen, 900);
+const ReadableSavedScreenWide = withReadableWidth(SavedScreen, SAVED_MAX_WIDTH);
 const ReadableTripDetailScreen = withReadableWidth(TripDetailScreen);
 
 export default function SavedStackNavigator() {

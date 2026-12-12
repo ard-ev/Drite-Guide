@@ -25,6 +25,13 @@ import TripInvitesList from '../components/TripInvitesList';
 import BackButton from '../components/BackButton';
 import DeleteButton from '../components/DeleteButton';
 import confirmDelete from '../utils/confirmDelete';
+import useDeviceLayout from '../hooks/useDeviceLayout';
+
+// Widest the Saved screen gets (see SavedStackNavigator), and the gap
+// between grid cards.
+export const SAVED_MAX_WIDTH = 1200;
+const GRID_GAP = 16;
+const SCREEN_PADDING = 20;
 
 export default function SavedScreen({ route }) {
   const navigation = useNavigation();
@@ -39,6 +46,16 @@ export default function SavedScreen({ route }) {
   const { getCityById, getPlaceById } = useAppData();
   const { t, tc, language } = useTranslation();
   const { isRefreshing, refreshApp } = useAppRefresh();
+  const { contentWidth } = useDeviceLayout();
+
+  // Phones and folded foldables: one list. Tablets and unfolded foldables:
+  // a grid of photo cards, 2 columns, 3 on wide landscape screens.
+  const innerWidth = Math.min(contentWidth, SAVED_MAX_WIDTH) - SCREEN_PADDING * 2;
+  const columns = innerWidth >= 1000 ? 3 : innerWidth >= 560 ? 2 : 1;
+  const isGrid = columns > 1;
+  const cardWidth = isGrid
+    ? Math.floor((innerWidth - GRID_GAP * (columns - 1)) / columns)
+    : undefined;
   // One way to remove a saved place: the trash button, with a confirm step.
   const askRemoveSavedPlace = (placeId, name) => {
     confirmDelete({
@@ -53,7 +70,7 @@ export default function SavedScreen({ route }) {
   const savedPlaces = useMemo(() => getSavedPlaces() || [], [getSavedPlaces]);
   const trips = useMemo(() => getTrips() || [], [getTrips]);
   const [selectedTab, setSelectedTab] = useState(
-    route?.params?.initialTab === 'trips' ? 'trips' : 'places'
+    (route?.params?.initialTab === 'trips') ? 'trips' : 'places'
   );
 
   const activeTab = isLoggedIn ? selectedTab : 'places';
@@ -65,7 +82,7 @@ export default function SavedScreen({ route }) {
       return;
     }
 
-    if (route?.params?.initialTab === 'trips') {
+    if ((route?.params?.initialTab === 'trips')) {
       setSelectedTab('trips');
       screenScrollRef.current?.scrollTo({ y: 0, animated: false });
       return;
@@ -111,7 +128,8 @@ export default function SavedScreen({ route }) {
             <Ionicons name="bookmark-outline" size={24} color="#222222" />
           </View>
 
-          <View style={styles.infoCard}>
+          <View style={isGrid ? styles.wideTopRow : null}>
+          <View style={[styles.infoCard, isGrid && styles.wideTopItem]}>
             <Text style={styles.infoTitle}>
               {isLoggedIn
                 ? activeTab === 'trips'
@@ -128,7 +146,7 @@ export default function SavedScreen({ route }) {
           </View>
 
           {isLoggedIn ? (
-            <View style={styles.segmentedControl}>
+            <View style={[styles.segmentedControl, isGrid && styles.wideTopItem]}>
               <TouchableOpacity
                 style={[
                   styles.segmentButton,
@@ -166,6 +184,7 @@ export default function SavedScreen({ route }) {
               </TouchableOpacity>
             </View>
           ) : null}
+          </View>
 
           {isLoggedIn ? (
             <TripInvitesList
@@ -186,10 +205,11 @@ export default function SavedScreen({ route }) {
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('savedScreen.plannedTrips')}</Text>
 
+                <View style={isGrid ? styles.grid : null}>
                 {trips.map((trip) => (
                   <TouchableOpacity
                     key={trip.id}
-                    style={styles.tripCard}
+                    style={[styles.tripCard, isGrid && [styles.tripCardGrid, { width: cardWidth }]]}
                     activeOpacity={0.88}
                     onPress={() => navigation.navigate('TripDetails', { tripId: trip.id })}
                   >
@@ -206,6 +226,7 @@ export default function SavedScreen({ route }) {
                     </View>
                   </TouchableOpacity>
                 ))}
+                </View>
               </View>
             )
           ) : savedPlaces.length === 0 ? (
@@ -220,14 +241,18 @@ export default function SavedScreen({ route }) {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{t('savedScreen.savedPlaces')}</Text>
 
+              <View style={isGrid ? styles.grid : null}>
               {savedPlaces.filter(Boolean).map((savedPlace) => {
                 const place = getPlaceById(savedPlace.id) || savedPlace;
                 const placeId = place.id || savedPlace.id;
 
                 return (
-                <View key={placeId} style={styles.placeRow}>
+                <View
+                  key={placeId}
+                  style={isGrid ? { width: cardWidth } : styles.placeRow}
+                >
                 <TouchableOpacity
-                  style={styles.placeCard}
+                  style={[styles.placeCard, isGrid && styles.placeCardGrid]}
                   activeOpacity={0.88}
                   onPress={() => {
                     navigation.navigate('PlaceDetails', {
@@ -238,11 +263,14 @@ export default function SavedScreen({ route }) {
                 >
                   <FastImage
                     source={getImageSource(place.image)}
-                    style={styles.placeImage}
+                    style={[
+                      styles.placeImage,
+                      isGrid && { width: cardWidth, height: Math.round(cardWidth * 0.62) },
+                    ]}
                     resizeMode="cover"
                   />
 
-                  <View style={styles.placeContent}>
+                  <View style={[styles.placeContent, isGrid && styles.placeContentGrid]}>
                     <Text style={styles.placeName} numberOfLines={1}>
                       {place.name || t('common.unnamedPlace')}
                     </Text>
@@ -260,13 +288,14 @@ export default function SavedScreen({ route }) {
                   </View>
 
                   <DeleteButton
-                    style={styles.deleteButton}
+                    style={isGrid ? styles.deleteButtonGrid : styles.deleteButton}
                     label={t('common.remove')}
                     onPress={() => askRemoveSavedPlace(placeId, place.name)}
                   />
                 </TouchableOpacity>
                 </View>
               )})}
+              </View>
             </View>
           )}
         </ScrollView>
@@ -446,6 +475,49 @@ const styles = StyleSheet.create({
 
   placeRow: {
     marginBottom: 12,
+  },
+
+  // Tablets and unfolded foldables.
+  wideTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: GRID_GAP,
+    marginBottom: 20,
+  },
+
+  wideTopItem: {
+    flex: 1,
+    marginBottom: 0,
+  },
+
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: GRID_GAP,
+  },
+
+  placeCardGrid: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    borderRadius: 22,
+  },
+
+  placeContentGrid: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 16,
+  },
+
+  deleteButtonGrid: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    boxShadow: '0 4px 10px rgba(0,0,0,0.12)',
+  },
+
+  tripCardGrid: {
+    marginBottom: 0,
+    minHeight: 118,
   },
 
   tripCard: {

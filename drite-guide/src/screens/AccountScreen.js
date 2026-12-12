@@ -25,6 +25,12 @@ import { getProfileByUsername } from '../services/profileService';
 import { useTranslation } from '../context/TranslationContext';
 import { useNotifications } from '../context/NotificationsContext';
 import useAppRefresh from '../hooks/useAppRefresh';
+import useDeviceLayout from '../hooks/useDeviceLayout';
+
+// Widest the Account screen gets (see AccountStackNavigator). From
+// TWO_COLUMN_MIN_WIDTH on, the profile card stands left of the menus.
+export const ACCOUNT_MAX_WIDTH = 1100;
+const TWO_COLUMN_MIN_WIDTH = 720;
 
 const CONNECTION_LONG_PRESS_DELAY = 450;
 
@@ -48,6 +54,8 @@ export default function AccountScreen({ route }) {
         currentLanguage,
     } = useAuth();
     const { t } = useTranslation();
+    const { contentWidth } = useDeviceLayout();
+    const isTwoColumn = Math.min(contentWidth, ACCOUNT_MAX_WIDTH) - 40 >= TWO_COLUMN_MIN_WIDTH;
     const { unreadCount } = useNotifications();
     const savedPlaces = getSavedPlaces() || [];
     const trips = getTrips() || [];
@@ -443,7 +451,8 @@ export default function AccountScreen({ route }) {
                             </View>
                         </View>
                     ) : (
-                        <>
+                        <View style={isTwoColumn ? styles.wideRow : null}>
+                            <View style={isTwoColumn ? styles.wideSide : null}>
                             <View style={styles.profileCard}>
                                 <ProfileAvatar
                                     profilePicturePath={currentUser?.profile_picture_path}
@@ -536,6 +545,9 @@ export default function AccountScreen({ route }) {
                                     <Text style={styles.logoutButtonText}>{t('account.logout')}</Text>
                                 </TouchableOpacity>
                             </View>
+                            </View>
+
+                            <View style={isTwoColumn ? styles.wideMain : null}>
 
                             <View style={styles.section}>
                                 <Text style={styles.sectionTitle}>Trips</Text>
@@ -570,7 +582,8 @@ export default function AccountScreen({ route }) {
                                 <Text style={styles.sectionTitle}>{t('account.legal')}</Text>
                                 {legalSections.map(renderMenuItem)}
                             </View>
-                        </>
+                            </View>
+                        </View>
                     )}
                 </ScrollView>
 
@@ -891,6 +904,22 @@ const styles = StyleSheet.create({
 
     section: {
         marginBottom: 28,
+    },
+
+    // Tablets and unfolded foldables: profile left, menus right.
+    wideRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 24,
+    },
+
+    wideSide: {
+        width: 340,
+    },
+
+    wideMain: {
+        flex: 1,
+        minWidth: 0,
     },
 
     sectionTitle: {

@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { withReadableWidth } from '../components/ReadableWidth';
 import useStackScreenOptions from './stackScreenOptions';
 
-import AccountScreen from '../screens/AccountScreen';
+import AccountScreen, { ACCOUNT_MAX_WIDTH } from '../screens/AccountScreen';
 import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
 import LanguageSettingScreen from '../screens/LanguageSettingScreen';
@@ -22,7 +22,7 @@ import NotificationsScreen from '../screens/NotificationsScreen';
 const Stack = createNativeStackNavigator();
 
 // Tablets and unfolded foldables show these screens as a readable centered column.
-const ReadableAccountScreen = withReadableWidth(AccountScreen);
+const ReadableAccountScreen = withReadableWidth(AccountScreen, ACCOUNT_MAX_WIDTH);
 const ReadableLoginScreen = withReadableWidth(LoginScreen);
 const ReadableSignupScreen = withReadableWidth(SignupScreen);
 const ReadableLanguageSettingScreen = withReadableWidth(LanguageSettingScreen);
