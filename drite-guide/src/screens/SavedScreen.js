@@ -24,7 +24,6 @@ import FastImage from '../components/FastImage';
 import TripInvitesList from '../components/TripInvitesList';
 import BackButton from '../components/BackButton';
 import DeleteButton from '../components/DeleteButton';
-import SwipeToDeleteRow from '../components/SwipeToDeleteRow';
 import confirmDelete from '../utils/confirmDelete';
 
 export default function SavedScreen({ route }) {
@@ -40,10 +39,7 @@ export default function SavedScreen({ route }) {
   const { getCityById, getPlaceById } = useAppData();
   const { t, tc, language } = useTranslation();
   const { isRefreshing, refreshApp } = useAppRefresh();
-  // Only one saved place shows its swipe delete button at a time.
-  const [openSwipeId, setOpenSwipeId] = useState(null);
-
-  // The visible button asks first; a swipe is already a deliberate gesture.
+  // One way to remove a saved place: the trash button, with a confirm step.
   const askRemoveSavedPlace = (placeId, name) => {
     confirmDelete({
       t,
@@ -97,7 +93,6 @@ export default function SavedScreen({ route }) {
         <StatusBar style="dark" />
 
         <ScrollView
-          onScrollBeginDrag={() => setOpenSwipeId(null)}
           ref={screenScrollRef}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
@@ -230,26 +225,11 @@ export default function SavedScreen({ route }) {
                 const placeId = place.id || savedPlace.id;
 
                 return (
-                <SwipeToDeleteRow
-                  key={placeId}
-                  style={styles.placeSwipeRow}
-                  deleteLabel={t('common.remove')}
-                  isOpen={openSwipeId === placeId}
-                  onOpen={() => setOpenSwipeId(placeId)}
-                  onClose={() => setOpenSwipeId((current) => (current === placeId ? null : current))}
-                  onDelete={() => {
-                    setOpenSwipeId(null);
-                    removeSavedPlace(placeId);
-                  }}
-                >
+                <View key={placeId} style={styles.placeRow}>
                 <TouchableOpacity
                   style={styles.placeCard}
                   activeOpacity={0.88}
                   onPress={() => {
-                    if (openSwipeId) {
-                      setOpenSwipeId(null);
-                      return;
-                    }
                     navigation.navigate('PlaceDetails', {
                       placeId: place.id || savedPlace.id,
                       place,
@@ -285,7 +265,7 @@ export default function SavedScreen({ route }) {
                     onPress={() => askRemoveSavedPlace(placeId, place.name)}
                   />
                 </TouchableOpacity>
-                </SwipeToDeleteRow>
+                </View>
               )})}
             </View>
           )}
@@ -464,7 +444,7 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
 
-  placeSwipeRow: {
+  placeRow: {
     marginBottom: 12,
   },
 

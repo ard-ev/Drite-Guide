@@ -38,6 +38,7 @@ import BackButton from '../components/BackButton';
 import DeleteButton from '../components/DeleteButton';
 import PillButton from '../components/PillButton';
 import confirmDelete from '../utils/confirmDelete';
+import { TRIP_SHARED_NOTE_MAX_LENGTH, cleanTripText } from '../utils/tripInput';
 
 export default function TripDetailScreen({ route }) {
   const { tripId } = route.params || {};
@@ -596,7 +597,10 @@ export default function TripDetailScreen({ route }) {
                 <TextInput
                   style={styles.sharedNoteInput}
                   value={sharedNoteDraft}
-                  onChangeText={setSharedNoteDraft}
+                  onChangeText={(text) =>
+                    setSharedNoteDraft(cleanTripText(text, TRIP_SHARED_NOTE_MAX_LENGTH))
+                  }
+                  maxLength={TRIP_SHARED_NOTE_MAX_LENGTH}
                   onFocus={scrollToSharedNoteInput}
                   onLayout={(event) => {
                     sharedNoteInputY.current = event.nativeEvent.layout.y;

@@ -28,6 +28,12 @@ import {
   parseDisplayDateToIso,
 } from '../utils/dateFormat';
 import { formatTimeForDisplay, isTime, normalizeTimeInput } from '../utils/timeFormat';
+import {
+  TRIP_PLACE_NOTE_MAX_LENGTH,
+  cleanTripText,
+  maskDateInput,
+  maskTimeInput,
+} from '../utils/tripInput';
 
 export default function TripPlaceScheduleModal({
   visible,
@@ -316,7 +322,9 @@ export default function TripPlaceScheduleModal({
                   <TextInput
                     style={[styles.input, styles.dateInput]}
                     value={formatDateForDisplay(visitDate)}
-                    onChangeText={(text) => setVisitDate(parseDisplayDateToIso(text))}
+                    onChangeText={(text) => setVisitDate(parseDisplayDateToIso(maskDateInput(text)))}
+                    keyboardType="number-pad"
+                    maxLength={10}
                     placeholder="12.06.2026"
                     placeholderTextColor="#A1A1AA"
                   />
@@ -339,7 +347,9 @@ export default function TripPlaceScheduleModal({
                   <TextInput
                     style={[styles.input, styles.dateInput]}
                     value={formatDateForDisplay(visitEndDate)}
-                    onChangeText={(text) => setVisitEndDate(parseDisplayDateToIso(text))}
+                    onChangeText={(text) => setVisitEndDate(parseDisplayDateToIso(maskDateInput(text)))}
+                    keyboardType="number-pad"
+                    maxLength={10}
                     placeholder="14.06.2026"
                     placeholderTextColor="#A1A1AA"
                   />
@@ -364,7 +374,9 @@ export default function TripPlaceScheduleModal({
                 <TextInput
                   style={styles.input}
                   value={formatTimeForDisplay(visitStartTime)}
-                  onChangeText={(text) => setVisitStartTime(normalizeTimeInput(text))}
+                  onChangeText={(text) => setVisitStartTime(maskTimeInput(text))}
+                  keyboardType="number-pad"
+                  maxLength={5}
                   placeholder="10:00"
                   placeholderTextColor="#A1A1AA"
                 />
@@ -375,7 +387,9 @@ export default function TripPlaceScheduleModal({
                 <TextInput
                   style={styles.input}
                   value={formatTimeForDisplay(visitEndTime)}
-                  onChangeText={(text) => setVisitEndTime(normalizeTimeInput(text))}
+                  onChangeText={(text) => setVisitEndTime(maskTimeInput(text))}
+                  keyboardType="number-pad"
+                  maxLength={5}
                   placeholder="14:00"
                   placeholderTextColor="#A1A1AA"
                 />
@@ -386,7 +400,8 @@ export default function TripPlaceScheduleModal({
             <TextInput
               style={[styles.input, styles.textArea]}
               value={note}
-              onChangeText={setNote}
+              onChangeText={(text) => setNote(cleanTripText(text, TRIP_PLACE_NOTE_MAX_LENGTH))}
+              maxLength={TRIP_PLACE_NOTE_MAX_LENGTH}
               placeholder="Go early before it gets crowded."
               placeholderTextColor="#A1A1AA"
               multiline

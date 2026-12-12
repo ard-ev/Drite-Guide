@@ -1,6 +1,16 @@
 import { assertSupabaseConfigured, supabase } from '../lib/supabase';
 import { getPlacesByIds } from './placesService';
 import { getAuthenticatedProfileId, throwIfSupabaseError } from './supabaseService';
+import {
+  TRIP_DESCRIPTION_MAX_LENGTH,
+  TRIP_PLACE_NOTE_MAX_LENGTH,
+  TRIP_SHARED_NOTE_MAX_LENGTH,
+  TRIP_TITLE_MAX_LENGTH,
+  cleanTripText,
+} from '../utils/tripInput';
+
+// Empty after clean-up → null.
+const cleanOrNull = (value, maxLength) => cleanTripText(value, maxLength).trim() || null;
 
 const PUBLIC_PROFILE_SELECT = [
   'id',
@@ -27,11 +37,11 @@ function normalizeDatePayload(payload) {
   const nextPayload = {};
 
   if (Object.prototype.hasOwnProperty.call(payload, 'title')) {
-    nextPayload.title = payload.title;
+    nextPayload.title = cleanTripText(payload.title, TRIP_TITLE_MAX_LENGTH).trim();
   }
 
   if (Object.prototype.hasOwnProperty.call(payload, 'description')) {
-    nextPayload.description = payload.description || null;
+    nextPayload.description = cleanOrNull(payload.description, TRIP_DESCRIPTION_MAX_LENGTH);
   }
 
   if (Object.prototype.hasOwnProperty.call(payload, 'start_date')) {
@@ -46,7 +56,10 @@ function normalizeDatePayload(payload) {
     Object.prototype.hasOwnProperty.call(payload, 'shared_note') ||
     Object.prototype.hasOwnProperty.call(payload, 'sharedNote')
   ) {
-    nextPayload.shared_note = payload.shared_note ?? payload.sharedNote ?? null;
+    nextPayload.shared_note = cleanOrNull(
+      payload.shared_note ?? payload.sharedNote,
+      TRIP_SHARED_NOTE_MAX_LENGTH
+    );
   }
 
   return nextPayload;
@@ -413,7 +426,7 @@ export async function addPlaceToTrip(tripId, payload) {
     visit_end_date: payload.visit_end_date || null,
     visit_start_time: payload.visit_start_time || null,
     visit_end_time: payload.visit_end_time || null,
-    note: payload.note || null,
+    note: cleanOrNull(payload.note, TRIP_PLACE_NOTE_MAX_LENGTH),
     order_index: payload.order_index ?? currentPlaces.length,
     created_at: now,
     updated_at: now,
@@ -464,7 +477,7 @@ export async function updateTripPlace(tripId, tripPlaceId, payload) {
       visit_end_date: payload.visit_end_date || null,
       visit_start_time: payload.visit_start_time || null,
       visit_end_time: payload.visit_end_time || null,
-      note: payload.note || null,
+      note: cleanOrNull(payload.note, TRIP_PLACE_NOTE_MAX_LENGTH),
       order_index: payload.order_index ?? tripPlace.order_index,
       updated_at: now,
     };

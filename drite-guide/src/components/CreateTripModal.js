@@ -29,6 +29,13 @@ import {
   normalizeDateInput,
   parseDisplayDateToIso,
 } from '../utils/dateFormat';
+import {
+  TRIP_DESCRIPTION_MAX_LENGTH,
+  TRIP_SHARED_NOTE_MAX_LENGTH,
+  TRIP_TITLE_MAX_LENGTH,
+  cleanTripText,
+  maskDateInput,
+} from '../utils/tripInput';
 
 export default function CreateTripModal({
   visible,
@@ -309,7 +316,8 @@ export default function CreateTripModal({
             <TextInput
               style={styles.input}
               value={title}
-              onChangeText={setTitle}
+              onChangeText={(text) => setTitle(cleanTripText(text, TRIP_TITLE_MAX_LENGTH))}
+              maxLength={TRIP_TITLE_MAX_LENGTH}
               onFocus={() => scrollToInput('title')}
               onLayout={registerInputLayout('title')}
               placeholder="Albania Summer 2026"
@@ -320,7 +328,10 @@ export default function CreateTripModal({
             <TextInput
               style={[styles.input, styles.textArea]}
               value={description}
-              onChangeText={setDescription}
+              onChangeText={(text) =>
+                setDescription(cleanTripText(text, TRIP_DESCRIPTION_MAX_LENGTH))
+              }
+              maxLength={TRIP_DESCRIPTION_MAX_LENGTH}
               onFocus={() => scrollToInput('description')}
               onLayout={registerInputLayout('description')}
               placeholder="Summer trip through Albania"
@@ -334,7 +345,9 @@ export default function CreateTripModal({
                 <TextInput
                   style={styles.input}
                   value={formatDateForDisplay(startDate)}
-                  onChangeText={(text) => setStartDate(parseDisplayDateToIso(text))}
+                  onChangeText={(text) => setStartDate(parseDisplayDateToIso(maskDateInput(text)))}
+                  keyboardType="number-pad"
+                  maxLength={10}
                   onFocus={() => scrollToInput('startDate')}
                   onLayout={registerInputLayout('startDate')}
                   placeholder="10.06.2026"
@@ -347,7 +360,9 @@ export default function CreateTripModal({
                 <TextInput
                   style={styles.input}
                   value={formatDateForDisplay(endDate)}
-                  onChangeText={(text) => setEndDate(parseDisplayDateToIso(text))}
+                  onChangeText={(text) => setEndDate(parseDisplayDateToIso(maskDateInput(text)))}
+                  keyboardType="number-pad"
+                  maxLength={10}
                   onFocus={() => scrollToInput('endDate')}
                   onLayout={registerInputLayout('endDate')}
                   placeholder="18.06.2026"
@@ -369,7 +384,10 @@ export default function CreateTripModal({
             <TextInput
               style={[styles.input, styles.textArea]}
               value={sharedNote}
-              onChangeText={setSharedNote}
+              onChangeText={(text) =>
+                setSharedNote(cleanTripText(text, TRIP_SHARED_NOTE_MAX_LENGTH))
+              }
+              maxLength={TRIP_SHARED_NOTE_MAX_LENGTH}
               onFocus={() => scrollToInput('sharedNote')}
               onLayout={registerInputLayout('sharedNote')}
               placeholder="Bring sunscreen and cash."

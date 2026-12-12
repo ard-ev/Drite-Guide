@@ -26,6 +26,7 @@ import {
     unregisterPushNotifications,
 } from '../services/pushNotifications';
 import useAppRefresh from '../hooks/useAppRefresh';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import BackButton from '../components/BackButton';
 
 const NOTIFICATION_SETTINGS_STORAGE_KEY = '@drite_guide_notification_settings';
@@ -49,6 +50,28 @@ const applyEmailVerificationGate = (nextSettings, canManageEmailContent) => {
         newsAndTips: false,
         emailNotifications: false,
     };
+};
+
+// The server checks these switches before it sends a push (see migration
+// 20261212200000_notification_settings.sql). Best effort: the phone keeps its
+// own copy, and the next change or visit sends them again.
+const saveSettingsToServer = async (userId, nextSettings) => {
+    if (!userId || !isSupabaseConfigured) {
+        return;
+    }
+
+    try {
+        const { error } = await supabase
+            .from('user_profile')
+            .update({ notification_settings: nextSettings })
+            .eq('id', userId);
+
+        if (error) {
+            throw error;
+        }
+    } catch (error) {
+        logWarning('Could not sync notification settings:', error?.message);
+    }
 };
 
 export default function NotificationSettingsScreen() {
@@ -82,13 +105,14 @@ export default function NotificationSettingsScreen() {
                 };
 
                 if (isMounted) {
-                    setNotificationFromEmail(DEFAULT_NOTIFICATION_FROM_EMAIL);
-                    setSettings(
-                        applyEmailVerificationGate(
-                            nextSettings,
-                            !!currentUser?.email_verified
-                        )
+                    const gatedSettings = applyEmailVerificationGate(
+                        nextSettings,
+                        !!currentUser?.email_verified
                     );
+                    setNotificationFromEmail(DEFAULT_NOTIFICATION_FROM_EMAIL);
+                    setSettings(gatedSettings);
+                    // Switches saved before the server knew about them.
+                    saveSettingsToServer(currentUser?.id, gatedSettings);
                 }
             } catch (error) {
                 logWarning('Could not load notification settings:', error?.message);
@@ -135,6 +159,8 @@ export default function NotificationSettingsScreen() {
         } catch (error) {
             logWarning('Could not save notification settings:', error?.message);
         }
+
+        saveSettingsToServer(currentUser?.id, nextSettings);
 
         // The push switch really turns this device's push messages on or off.
         if (settingKey === 'pushNotifications' && currentUser) {
@@ -278,7 +304,12 @@ export default function NotificationSettingsScreen() {
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>{t('notifications.emailSection')}</Text>
 
-                        <View style={styles.emailSourceCard}>
+                        <View
+                            style={[
+                                styles.emailSourceCard,
+                                currentUser && canManageEmailContent && styles.emailSourceCardTitleOnly,
+                            ]}
+                        >
                             <IconTile
                                 icon={
                                     canManageEmailContent
@@ -292,28 +323,32 @@ export default function NotificationSettingsScreen() {
                             />
 
                             <View style={styles.emailSourceTextWrap}>
-                                <Text style={styles.emailSourceTitle}>
+                                <Text
+                                    style={[
+                                        styles.emailSourceTitle,
+                                        currentUser && canManageEmailContent && styles.emailSourceTitleOnly,
+                                    ]}
+                                >
                                     {currentUser
                                         ? canManageEmailContent
                                             ? t('notifications.emailVerifiedTitle')
                                             : t('notifications.emailUnverifiedTitle')
                                         : t('notifications.emailLoginRequiredTitle')}
                                 </Text>
-                                <Text style={styles.emailSourceText}>
-                                    {currentUser
-                                        ? canManageEmailContent
-                                            ? t('notifications.emailVerifiedText', {
+                                {/* A verified email needs no explanation, and the
+                                    address is not shown on this screen. */}
+                                {currentUser && canManageEmailContent ? null : (
+                                    <Text style={styles.emailSourceText}>
+                                        {currentUser
+                                            ? t('notifications.emailUnverifiedText', {
                                                 email: currentUser?.email || t('common.noEmail'),
                                                 fromEmail: notificationFromEmail,
                                             })
-                                            : t('notifications.emailUnverifiedText', {
-                                                email: currentUser?.email || t('common.noEmail'),
+                                            : t('notifications.emailLoginRequiredText', {
                                                 fromEmail: notificationFromEmail,
-                                            })
-                                        : t('notifications.emailLoginRequiredText', {
-                                            fromEmail: notificationFromEmail,
-                                        })}
-                                </Text>
+                                            })}
+                                    </Text>
+                                )}
                             </View>
                         </View>
 
@@ -511,6 +546,14 @@ const styles = StyleSheet.create({
 
     emailSourceTextWrap: {
         flex: 1,
+    },
+
+    emailSourceCardTitleOnly: {
+        alignItems: 'center',
+    },
+
+    emailSourceTitleOnly: {
+        marginBottom: 0,
     },
 
     emailSourceTitle: {

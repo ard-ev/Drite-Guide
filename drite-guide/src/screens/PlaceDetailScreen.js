@@ -207,13 +207,19 @@ export default function PlaceDetailScreen({ route }) {
         ? [place.image]
         : ['https://placehold.co/1200x800/E5E7EB/222222?text=No+Image'];
 
-  const phoneNumber = place.phone || t('common.nA');
+  // A place has a phone number only when the field holds digits; without
+  // one the Call button is hidden and Navigate becomes the main action.
+  const rawPhone = typeof place.phone === 'string' ? place.phone.trim() : '';
+  const dialablePhone = rawPhone.replace(/[^\d+]/g, '');
+  const hasPhone = /\d{3,}/.test(dialablePhone);
+  const phoneNumber = hasPhone ? rawPhone : t('common.nA');
   const address =
     place.address ||
     t('placeDetail.albaniaCenter', { city: city?.name || 'Albania' });
 
   const handleCall = async () => {
-    const url = `tel:${phoneNumber}`;
+    if (!hasPhone) return;
+    const url = `tel:${dialablePhone}`;
     const supported = await Linking.canOpenURL(url);
 
     if (!supported) {
@@ -415,22 +421,29 @@ export default function PlaceDetailScreen({ route }) {
 
       <View style={styles.actionButtons}>
         <TouchableOpacity
-          style={[...actionButtonStyle, styles.secondaryActionButton]}
+          style={[
+            ...actionButtonStyle,
+            hasPhone ? styles.secondaryActionButton : styles.primaryActionButton,
+          ]}
           onPress={handleNavigate}
           activeOpacity={0.88}
         >
-          <Ionicons name="navigate" size={20} color={colors.primary} />
-          <Text style={styles.actionButtonText}>{t('common.navigate')}</Text>
+          <Ionicons name="navigate" size={20} color={hasPhone ? colors.primary : '#FFFFFF'} />
+          <Text style={hasPhone ? styles.actionButtonText : styles.primaryActionButtonText}>
+            {t('common.navigate')}
+          </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[...actionButtonStyle, styles.primaryActionButton]}
-          onPress={handleCall}
-          activeOpacity={0.88}
-        >
-          <Ionicons name="call" size={20} color="#FFFFFF" />
-          <Text style={styles.primaryActionButtonText}>{t('common.call')}</Text>
-        </TouchableOpacity>
+        {hasPhone ? (
+          <TouchableOpacity
+            style={[...actionButtonStyle, styles.primaryActionButton]}
+            onPress={handleCall}
+            activeOpacity={0.88}
+          >
+            <Ionicons name="call" size={20} color="#FFFFFF" />
+            <Text style={styles.primaryActionButtonText}>{t('common.call')}</Text>
+          </TouchableOpacity>
+        ) : null}
 
         <TouchableOpacity
           style={actionButtonStyle}
