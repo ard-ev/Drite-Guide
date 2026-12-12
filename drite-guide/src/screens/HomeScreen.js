@@ -1563,14 +1563,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#E5E7EB',
   },
 
+  // Pinned to all four edges, no width/height '100%': on Android a
+  // percentage size of an absolute child leaves out the card's padding, so
+  // the photo ended 32pt short and left a dark strip on the right.
   dailyHeroImage: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    width: '100%',
-    height: '100%',
+    ...StyleSheet.absoluteFillObject,
   },
 
   dailyHeroShade: {
