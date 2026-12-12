@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, Text } from 'react-native';
 import colors from '../theme/colors';
 
 // Same image, size and color as the native splash (app.json), so the hand-off
