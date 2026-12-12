@@ -31,6 +31,7 @@ import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
 import useDeviceLayout, { getGridColumns } from '../hooks/useDeviceLayout';
+import useImageRatios, { getPlacePhotos, pickBestFitPhoto } from '../hooks/useImageRatios';
 
 const HERO_COUNT = 4;
 const SCREEN_HORIZONTAL_PADDING = 20;
@@ -158,6 +159,20 @@ export default function HomeScreen({ route }) {
   const baseHeroHeight = isHeroRow ? 250 : heroWidth < 250 ? 230 : heroWidth < 370 ? 218 : 206;
   const heroHeight = Math.round(baseHeroHeight * Math.max(1, fontScale));
   const heroFrameStyle = { width: heroWidth, height: heroHeight };
+  // The card shows the place's photo whose shape fits the card best (main
+  // picture when it fits), so a portrait photo is not cut down to a strip.
+  // Until the photos are measured the card stays dark instead of flashing
+  // the main picture first.
+  const dailyPlacePhotos = useMemo(() => getPlacePhotos(dailyPlace), [dailyPlace]);
+  const { ratios: dailyPhotoRatios, ready: dailyPhotosMeasured } = useImageRatios(dailyPlacePhotos);
+  const dailyHeroPhoto = dailyPhotosMeasured
+    ? pickBestFitPhoto(dailyPlacePhotos, dailyPhotoRatios, heroWidth / heroHeight)
+    : null;
+  // Only portrait photos left: show the whole photo on a blurred copy of
+  // itself instead of cutting it down to a thin strip.
+  const dailyHeroRatio = dailyHeroPhoto ? dailyPhotoRatios[dailyHeroPhoto] : null;
+  const showWholeDailyPhoto =
+    !!dailyHeroRatio && Math.abs(Math.log(dailyHeroRatio / (heroWidth / heroHeight))) > 0.45;
   const categoryColumns = getGridColumns(windowWidth);
   const categoryCardStyle = categoryColumns > 2
     ? {
@@ -1090,11 +1105,27 @@ export default function HomeScreen({ route }) {
                         accessibilityRole="button"
                         accessibilityLabel={`${t('home.dailyPlaceEyebrow')}: ${dailyPlace.name}`}
                       >
-                        <FastImage
-                          source={getImageSource(dailyPlace.image)}
-                          style={styles.dailyHeroImage}
-                          resizeMode="cover"
-                        />
+                        {dailyHeroPhoto && showWholeDailyPhoto ? (
+                          <>
+                            <FastImage
+                              source={getImageSource(dailyHeroPhoto)}
+                              style={styles.dailyHeroImage}
+                              resizeMode="cover"
+                              blurRadius={28}
+                            />
+                            <FastImage
+                              source={getImageSource(dailyHeroPhoto)}
+                              style={styles.dailyHeroImage}
+                              resizeMode="contain"
+                            />
+                          </>
+                        ) : dailyHeroPhoto ? (
+                          <FastImage
+                            source={getImageSource(dailyHeroPhoto)}
+                            style={styles.dailyHeroImage}
+                            resizeMode="cover"
+                          />
+                        ) : null}
                         <LinearGradient
                           colors={['rgba(0,0,0,0.38)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.82)']}
                           locations={[0, 0.36, 1]}

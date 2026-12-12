@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Platform,
@@ -28,6 +28,17 @@ import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
 import BackButton from '../components/BackButton';
 import useDeviceLayout, { WIDE_MIN_WIDTH } from '../hooks/useDeviceLayout';
+import useImageRatios, { getPlacePhotos } from '../hooks/useImageRatios';
+
+// Phone gallery: every card is as wide as its photo's shape needs at this
+// height (within limits), so portrait and landscape photos both show whole.
+const GALLERY_HEIGHT = 220;
+const GALLERY_MIN_WIDTH = 165;
+const GALLERY_MAX_WIDTH = 330;
+const GALLERY_DEFAULT_WIDTH = 280;
+// Tablet main photo: when its shape differs this much from the frame, it is
+// shown whole on a blurred copy of itself instead of being cropped.
+const MAIN_PHOTO_CROP_LIMIT = 0.18;
 
 // From this content width on, the gallery and the details sit side by side.
 const TWO_COLUMN_MIN_WIDTH = 900;
@@ -101,6 +112,9 @@ export default function PlaceDetailScreen({ route }) {
 
   const place = remotePlace || getPlaceById(placeId) || (!placeId ? routeParams.place : null);
   const savedPlaces = getSavedPlaces() || [];
+  const placePhotos = useMemo(() => getPlacePhotos(place), [place]);
+  const { ratios: photoRatios } = useImageRatios(placePhotos);
+  const getPhotoRatio = (img) => (typeof img === 'string' ? photoRatios[img.trim()] : undefined);
   const safePlaceId = place?.id || placeId;
   const isSaved = savedPlaces
     .filter(Boolean)
@@ -275,13 +289,35 @@ export default function PlaceDetailScreen({ route }) {
   };
 
   const activeImage = imageGallery[Math.min(activeImageIndex, imageGallery.length - 1)];
+  const activeRatio = getPhotoRatio(activeImage);
+  const showWholeMainPhoto =
+    !!activeRatio &&
+    mediaWidth > 0 &&
+    Math.abs(Math.log(activeRatio / (mediaWidth / mainImageHeight))) > MAIN_PHOTO_CROP_LIMIT;
   const tabletGallery = (
     <View style={styles.tabletGallery}>
-      <FastImage
-        source={getImageSource(activeImage)}
-        style={[styles.tabletMainImage, { height: mainImageHeight }]}
-        resizeMode="cover"
-      />
+      {showWholeMainPhoto ? (
+        <View style={[styles.tabletMainImage, { height: mainImageHeight }]}>
+          <FastImage
+            source={getImageSource(activeImage)}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+            blurRadius={28}
+          />
+          <View style={styles.tabletMainImageDim} />
+          <FastImage
+            source={getImageSource(activeImage)}
+            style={StyleSheet.absoluteFill}
+            resizeMode="contain"
+          />
+        </View>
+      ) : (
+        <FastImage
+          source={getImageSource(activeImage)}
+          style={[styles.tabletMainImage, { height: mainImageHeight }]}
+          resizeMode="cover"
+        />
+      )}
 
       {imageGallery.length > 1 ? (
         <ScrollView
@@ -462,17 +498,25 @@ export default function PlaceDetailScreen({ route }) {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.galleryRow}
             >
-              {imageGallery.map((img, index) => (
-                <FastImage
-                  key={`${safePlaceId || 'place'}-image-${index}`}
-                  source={getImageSource(img)}
-                  style={[
-                    styles.galleryImage,
-                    index === 0 ? styles.galleryImageFirst : null,
-                  ]}
-                  resizeMode="cover"
-                />
-              ))}
+              {imageGallery.map((img, index) => {
+                const ratio = getPhotoRatio(img);
+                const width = ratio
+                  ? Math.round(clamp(GALLERY_HEIGHT * ratio, GALLERY_MIN_WIDTH, GALLERY_MAX_WIDTH))
+                  : GALLERY_DEFAULT_WIDTH;
+
+                return (
+                  <FastImage
+                    key={`${safePlaceId || 'place'}-image-${index}`}
+                    source={getImageSource(img)}
+                    style={[
+                      styles.galleryImage,
+                      { width },
+                      index === 0 ? styles.galleryImageFirst : null,
+                    ]}
+                    resizeMode="cover"
+                  />
+                );
+              })}
             </ScrollView>
               {infoContent}
             </>
@@ -573,7 +617,13 @@ const styles = StyleSheet.create({
   tabletMainImage: {
     width: '100%',
     borderRadius: 26,
+    overflow: 'hidden',
     backgroundColor: '#E5E7EB',
+  },
+
+  tabletMainImageDim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.18)',
   },
 
   thumbRow: {
