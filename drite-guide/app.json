@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dritë Guide",
     "slug": "drite-guide",
-    "version": "3.0.10",
+    "version": "3.1.0",
     "orientation": "default",
     "icon": "./assets/logo.png",
     "scheme": "driteguide",
