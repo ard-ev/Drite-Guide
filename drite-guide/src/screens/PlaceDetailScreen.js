@@ -81,7 +81,7 @@ export default function PlaceDetailScreen({ route }) {
   const [remotePlace, setRemotePlace] = useState(null);
   const [isPlaceLoading, setIsPlaceLoading] = useState(Boolean(placeId));
   const [placeErrorMessage, setPlaceErrorMessage] = useState('');
-  const { contentWidth, height: windowHeight } = useDeviceLayout();
+  const { contentWidth, height: windowHeight, isLandscape } = useDeviceLayout();
 
   // Tablets and unfolded foldables: the page fills the screen instead of
   // leaving empty bands at the sides. Padding, gallery and columns all grow
@@ -91,8 +91,16 @@ export default function PlaceDetailScreen({ route }) {
   const pagePadding = isTablet ? Math.round(clamp(contentWidth * 0.035, 24, 48)) : 20;
   const innerWidth = Math.max(0, contentWidth - pagePadding * 2);
   // The banner takes about half the screen height: shorter on landscape
-  // tablets and the folded iPhone Duo, never a full screen of photo.
-  const bannerHeight = Math.round(clamp(windowHeight * 0.47, 260, 520));
+  // tablets and the folded iPhone Duo, never a full screen of photo. Tall
+  // tablet screens (iPad upright) give the photos a bit more room.
+  const isTallTablet = isTablet && !isLandscape;
+  const bannerHeight = Math.round(
+    isTallTablet
+      ? clamp(windowHeight * 0.55, 420, 680)
+      : clamp(windowHeight * 0.47, 260, 520)
+  );
+  // Tablets get larger text and buttons below the banner.
+  const big = isTablet;
   const columnGap = isTwoColumn ? Math.round(clamp(innerWidth * 0.035, 24, 40)) : 0;
 
   const place = remotePlace || getPlaceById(placeId) || (!placeId ? routeParams.place : null);
@@ -273,18 +281,22 @@ export default function PlaceDetailScreen({ route }) {
   };
 
   // Portrait tablets have room for all actions in one row.
-  const actionButtonStyle = [styles.actionButton, isTablet && !isTwoColumn && styles.actionButtonRow];
+  const actionButtonStyle = [
+    styles.actionButton,
+    big && styles.actionButtonLarge,
+    isTablet && !isTwoColumn && styles.actionButtonRow,
+  ];
 
   const categoryLabel = getCategoryLabel(place.categoryId, place.categoryName, language);
   const cityName = city?.name || t('common.unknownCityTitle');
 
   const descriptionCard = (
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t('common.description')}</Text>
+      <View style={[styles.card, big && styles.cardLarge]}>
+        <Text style={[styles.cardTitle, big && styles.cardTitleLarge]}>{t('common.description')}</Text>
         {placeErrorMessage ? (
           <Text style={styles.errorText}>{placeErrorMessage}</Text>
         ) : null}
-        <Text style={styles.description}>
+        <Text style={[styles.description, big && styles.descriptionLarge]}>
           {place.description || t('common.noDescriptionPlace')}
         </Text>
       </View>
@@ -293,16 +305,16 @@ export default function PlaceDetailScreen({ route }) {
   const detailsContent = (
     <>
       <View style={styles.infoGrid}>
-        <View style={[styles.infoCard, { marginRight: 8 }]}>
+        <View style={[styles.infoCard, big && styles.infoCardLarge, { marginRight: 8 }]}>
           <Ionicons name="star-outline" size={22} color={colors.primary} />
-          <Text style={styles.infoLabel}>{t('common.rating')}</Text>
-          <Text style={styles.infoValue}>{place.rating || t('common.nA')}</Text>
+          <Text style={[styles.infoLabel, big && styles.infoLabelLarge]}>{t('common.rating')}</Text>
+          <Text style={[styles.infoValue, big && styles.infoValueLarge]}>{place.rating || t('common.nA')}</Text>
         </View>
 
-        <View style={[styles.infoCard, { marginLeft: 8 }]}>
+        <View style={[styles.infoCard, big && styles.infoCardLarge, { marginLeft: 8 }]}>
           <Ionicons name="call-outline" size={22} color={colors.primary} />
-          <Text style={styles.infoLabel}>{t('common.phone')}</Text>
-          <Text style={styles.infoValue} numberOfLines={1}>
+          <Text style={[styles.infoLabel, big && styles.infoLabelLarge]}>{t('common.phone')}</Text>
+          <Text style={[styles.infoValue, big && styles.infoValueLarge]} numberOfLines={1}>
             {phoneNumber}
           </Text>
         </View>
@@ -318,7 +330,12 @@ export default function PlaceDetailScreen({ route }) {
           activeOpacity={0.88}
         >
           <Ionicons name="navigate" size={20} color={hasPhone ? colors.primary : '#FFFFFF'} />
-          <Text style={hasPhone ? styles.actionButtonText : styles.primaryActionButtonText}>
+          <Text
+            style={[
+              hasPhone ? styles.actionButtonText : styles.primaryActionButtonText,
+              big && styles.actionTextLarge,
+            ]}
+          >
             {t('common.navigate')}
           </Text>
         </TouchableOpacity>
@@ -330,7 +347,7 @@ export default function PlaceDetailScreen({ route }) {
             activeOpacity={0.88}
           >
             <Ionicons name="call" size={20} color="#FFFFFF" />
-            <Text style={styles.primaryActionButtonText}>{t('common.call')}</Text>
+            <Text style={[styles.primaryActionButtonText, big && styles.actionTextLarge]}>{t('common.call')}</Text>
           </TouchableOpacity>
         ) : null}
 
@@ -340,13 +357,13 @@ export default function PlaceDetailScreen({ route }) {
           activeOpacity={0.88}
         >
           <Ionicons name="calendar-outline" size={22} color={colors.primary} />
-          <Text style={styles.actionButtonText}>{t('placeDetail.addToTrip')}</Text>
+          <Text style={[styles.actionButtonText, big && styles.actionTextLarge]}>{t('placeDetail.addToTrip')}</Text>
         </TouchableOpacity>
 
         {place.website ? (
           <TouchableOpacity style={actionButtonStyle} onPress={handleOpenWebsite}>
             <Ionicons name="globe-outline" size={22} color={colors.primary} />
-            <Text style={styles.actionButtonText}>{t('placeDetail.website')}</Text>
+            <Text style={[styles.actionButtonText, big && styles.actionTextLarge]}>{t('placeDetail.website')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -389,6 +406,7 @@ export default function PlaceDetailScreen({ route }) {
             isSaved={isSaved}
             onToggleSaved={handleToggleSaved}
             keyPrefix={String(safePlaceId || 'place')}
+            large={big}
           />
 
           {isTwoColumn ? (
@@ -471,6 +489,45 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 23,
     color: '#4B5563',
+  },
+
+  // Tablets: larger text and roomier cards and buttons.
+  cardLarge: {
+    padding: 24,
+    borderRadius: 24,
+    marginBottom: 18,
+  },
+
+  cardTitleLarge: {
+    fontSize: 19,
+    marginBottom: 12,
+  },
+
+  descriptionLarge: {
+    fontSize: 17,
+    lineHeight: 27,
+  },
+
+  infoCardLarge: {
+    paddingVertical: 22,
+    borderRadius: 22,
+  },
+
+  infoLabelLarge: {
+    fontSize: 14,
+  },
+
+  infoValueLarge: {
+    fontSize: 19,
+  },
+
+  actionButtonLarge: {
+    paddingVertical: 19,
+    borderRadius: 18,
+  },
+
+  actionTextLarge: {
+    fontSize: 16,
   },
 
   errorText: {

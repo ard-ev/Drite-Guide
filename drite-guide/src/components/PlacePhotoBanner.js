@@ -30,12 +30,17 @@ export default function PlacePhotoBanner({
   isSaved,
   onToggleSaved,
   keyPrefix = 'place',
+  // Tablets: larger text, buttons and pills.
+  large = false,
 }) {
   const insets = useSafeAreaInsets();
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
   const height = bannerHeight + insets.top;
   const count = photos.length;
+  const buttonSize = large ? 48 : 40;
+  const buttonTop = insets.top + (large ? 16 : 8);
+  const iconSize = large ? 26 : 22;
 
   const handleScroll = (event) => {
     if (width <= 0) return;
@@ -89,76 +94,104 @@ export default function PlacePhotoBanner({
       />
 
       <BackButton
-        style={[styles.topButton, { top: insets.top + 8, left: screenPadding }]}
+        style={[
+          styles.topButton,
+          { top: buttonTop, left: screenPadding },
+          large && { width: buttonSize, height: buttonSize, borderRadius: 16 },
+        ]}
         keepSpace={false}
       />
 
       <TouchableOpacity
-        style={[styles.topButton, styles.saveButton, { top: insets.top + 8, right: screenPadding }]}
+        style={[
+          styles.topButton,
+          styles.saveButton,
+          { top: buttonTop, right: screenPadding },
+          large && { width: buttonSize, height: buttonSize, borderRadius: 16 },
+        ]}
         onPress={onToggleSaved}
         activeOpacity={0.85}
         accessibilityRole="button"
       >
         <Ionicons
           name={isSaved ? 'bookmark' : 'bookmark-outline'}
-          size={22}
+          size={iconSize}
           color={colors.primary}
         />
       </TouchableOpacity>
 
       {count > 1 ? (
         <View
-          style={[styles.counter, { top: insets.top + 58, right: screenPadding }]}
+          style={[
+            styles.counter,
+            large && styles.counterLarge,
+            { top: buttonTop + buttonSize + 10, right: screenPadding },
+          ]}
           pointerEvents="none"
         >
-          <Text style={styles.counterText}>
+          <Text style={[styles.counterText, large && styles.counterTextLarge]}>
             {activeIndex + 1} / {count}
           </Text>
         </View>
       ) : null}
 
       <View
-        style={[styles.textBlock, { left: screenPadding, right: screenPadding }]}
+        style={[
+          styles.textBlock,
+          large && styles.textBlockLarge,
+          { left: screenPadding, right: screenPadding },
+        ]}
         pointerEvents="none"
       >
-        <View style={styles.badgeRow}>
-          <View style={styles.categoryPill}>
-            <Ionicons name="pricetag-outline" size={12} color={colors.primary} />
-            <Text style={styles.categoryText} numberOfLines={1}>
+        <View style={[styles.badgeRow, large && styles.badgeRowLarge]}>
+          <View style={[styles.categoryPill, large && styles.pillLarge]}>
+            <Ionicons name="pricetag-outline" size={large ? 15 : 12} color={colors.primary} />
+            <Text style={[styles.categoryText, large && styles.categoryTextLarge]} numberOfLines={1}>
               {categoryLabel}
             </Text>
           </View>
 
           {rating ? (
-            <View style={styles.ratingPill}>
-              <Ionicons name="star" size={13} color="#F59E0B" />
-              <Text style={styles.ratingText}>{rating}</Text>
+            <View style={[styles.ratingPill, large && styles.pillLarge]}>
+              <Ionicons name="star" size={large ? 16 : 13} color="#F59E0B" />
+              <Text style={[styles.ratingText, large && styles.ratingTextLarge]}>{rating}</Text>
             </View>
           ) : null}
         </View>
 
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={[styles.title, large && styles.titleLarge]} numberOfLines={2}>
           {title}
         </Text>
 
-        <View style={styles.metaRow}>
-          <Ionicons name="location-outline" size={15} color={colors.primary} />
-          <Text style={[styles.metaText, styles.metaCity]} numberOfLines={1}>
+        <View style={[styles.metaRow, large && styles.metaRowLarge]}>
+          <Ionicons name="location-outline" size={large ? 19 : 15} color={colors.primary} />
+          <Text
+            style={[styles.metaText, styles.metaCity, large && styles.metaTextLarge]}
+            numberOfLines={1}
+          >
             {cityName}
           </Text>
           <View style={styles.metaDot} />
-          <Ionicons name="navigate-outline" size={15} color={colors.primary} />
-          <Text style={[styles.metaText, styles.metaAddress]} numberOfLines={1}>
+          <Ionicons name="navigate-outline" size={large ? 19 : 15} color={colors.primary} />
+          <Text
+            style={[styles.metaText, styles.metaAddress, large && styles.metaTextLarge]}
+            numberOfLines={1}
+          >
             {address}
           </Text>
         </View>
 
         {count > 1 ? (
-          <View style={styles.dots}>
+          <View style={[styles.dots, large && styles.dotsLarge]}>
             {photos.map((_, index) => (
               <View
                 key={`${keyPrefix}-dot-${index}`}
-                style={[styles.dot, index === activeIndex && styles.dotActive]}
+                style={[
+                  styles.dot,
+                  large && styles.dotLarge,
+                  index === activeIndex && styles.dotActive,
+                  index === activeIndex && large && styles.dotActiveLarge,
+                ]}
               />
             ))}
           </View>
@@ -297,5 +330,56 @@ const styles = StyleSheet.create({
   dotActive: {
     width: 22,
     backgroundColor: colors.primary,
+  },
+
+  // Tablets.
+  counterLarge: {
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+  },
+  counterTextLarge: {
+    fontSize: 14,
+  },
+  textBlockLarge: {
+    bottom: 10,
+  },
+  // On a wide screen the rating sits next to the category, not far away.
+  badgeRowLarge: {
+    justifyContent: 'flex-start',
+    marginBottom: 12,
+  },
+  pillLarge: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    gap: 7,
+  },
+  categoryTextLarge: {
+    fontSize: 14,
+  },
+  ratingTextLarge: {
+    fontSize: 16,
+  },
+  titleLarge: {
+    fontSize: 44,
+    lineHeight: 50,
+  },
+  metaRowLarge: {
+    gap: 7,
+    marginTop: 8,
+  },
+  metaTextLarge: {
+    fontSize: 17,
+  },
+  dotsLarge: {
+    gap: 8,
+    marginTop: 16,
+  },
+  dotLarge: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+  },
+  dotActiveLarge: {
+    width: 28,
   },
 });
