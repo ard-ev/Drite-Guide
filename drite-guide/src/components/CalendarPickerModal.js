@@ -1,12 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import colors from '../theme/colors';
@@ -57,10 +50,21 @@ export default function CalendarPickerModal({
   onSelectRange,
 }) {
   const [visibleMonth, setVisibleMonth] = useState(() =>
-    getInitialMonth(startValue || value || endValue)
+    getInitialMonth(startValue || value || endValue),
   );
   const [rangeStart, setRangeStart] = useState(startValue || '');
   const [rangeEnd, setRangeEnd] = useState(endValue || '');
+  // Day cells get a measured pixel size: a percentage width together with
+  // aspectRatio is laid out wrongly on iOS (flat tiles, number off-centre).
+  const [gridWidth, setGridWidth] = useState(0);
+  const cellSize = gridWidth > 0 ? Math.floor(gridWidth / 7) : 44;
+  const tileSize = cellSize - 4;
+  const cellStyle = { width: cellSize, height: cellSize };
+  const tileStyle = {
+    width: tileSize,
+    height: tileSize,
+    borderRadius: Math.round(tileSize * 0.32),
+  };
 
   useEffect(() => {
     if (visible) {
@@ -94,9 +98,7 @@ export default function CalendarPickerModal({
   }, [visibleMonth]);
 
   const changeMonth = (amount) => {
-    setVisibleMonth(
-      new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + amount, 1)
-    );
+    setVisibleMonth(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + amount, 1));
   };
 
   const isDisabled = (date) => {
@@ -155,41 +157,49 @@ export default function CalendarPickerModal({
             ))}
           </View>
 
-          <View style={styles.daysGrid}>
+          <View
+            style={styles.daysGrid}
+            onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}
+          >
             {days.map((date, index) => {
               if (!date) {
-                return <View key={`empty-${index}`} style={styles.dayCell} />;
+                return <View key={`empty-${index}`} style={cellStyle} />;
               }
 
               const isoDate = toIsoDate(date);
               const selected = rangeMode
                 ? isoDate === rangeStart || isoDate === rangeEnd
                 : isoDate === value;
-              const inRange = rangeMode && rangeStart && rangeEnd && isoDate > rangeStart && isoDate < rangeEnd;
+              const inRange =
+                rangeMode && rangeStart && rangeEnd && isoDate > rangeStart && isoDate < rangeEnd;
               const disabled = isDisabled(date);
 
               return (
                 <TouchableOpacity
                   key={isoDate}
-                  style={[
-                    styles.dayCell,
-                    inRange && styles.dayCellInRange,
-                    selected && styles.dayCellSelected,
-                    disabled && styles.dayCellDisabled,
-                  ]}
+                  style={[styles.dayCell, cellStyle, disabled && styles.dayCellDisabled]}
                   activeOpacity={0.82}
                   disabled={disabled}
                   onPress={() => handleSelectDate(isoDate)}
                 >
-                  <Text
+                  <View
                     style={[
-                      styles.dayText,
-                      selected && styles.dayTextSelected,
-                      disabled && styles.dayTextDisabled,
+                      styles.dayTile,
+                      tileStyle,
+                      inRange && styles.dayCellInRange,
+                      selected && styles.dayCellSelected,
                     ]}
                   >
-                    {date.getDate()}
-                  </Text>
+                    <Text
+                      style={[
+                        styles.dayText,
+                        selected && styles.dayTextSelected,
+                        disabled && styles.dayTextDisabled,
+                      ]}
+                    >
+                      {date.getDate()}
+                    </Text>
+                  </View>
                 </TouchableOpacity>
               );
             })}
@@ -259,11 +269,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   dayCell: {
-    width: `${100 / 7}%`,
-    aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 14,
+  },
+  // Fixed-size tile with the number centred in it, on every platform.
+  dayTile: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dayCellSelected: {
     backgroundColor: colors.primary,
