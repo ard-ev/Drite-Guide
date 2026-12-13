@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Platform,
@@ -18,26 +18,19 @@ import colors from '../theme/colors';
 import { raisedButton, raisedOutlineButton } from '../theme/buttons';
 import { useAuth } from '../context/AuthContext';
 import { useAppData } from '../context/AppDataContext';
-import { getCategoryLabel, getImageSource } from '../utils/placeMeta';
+import { getCategoryLabel } from '../utils/placeMeta';
 import { useTranslation } from '../context/TranslationContext';
 import AddToTripModal from '../components/AddToTripModal';
 import { getPlaceById as fetchPlaceById } from '../services/placesService';
 import { normalizePlace } from '../services/transformers';
 import { logWarning } from '../utils/logger';
 import useAppRefresh from '../hooks/useAppRefresh';
-import FastImage from '../components/FastImage';
 import BackButton from '../components/BackButton';
 import PlacePhotoBanner from '../components/PlacePhotoBanner';
 import useDeviceLayout, { WIDE_MIN_WIDTH } from '../hooks/useDeviceLayout';
-import useImageRatios, { getPlacePhotos } from '../hooks/useImageRatios';
 
-// Tablet main photo: when its shape differs this much from the frame, it is
-// shown whole on a blurred copy of itself instead of being cropped.
-const MAIN_PHOTO_CROP_LIMIT = 0.18;
-
-// From this content width on, the gallery and the details sit side by side.
+// From this content width on, the description and the details sit side by side.
 const TWO_COLUMN_MIN_WIDTH = 900;
-const THUMB_GAP = 10;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -88,8 +81,7 @@ export default function PlaceDetailScreen({ route }) {
   const [remotePlace, setRemotePlace] = useState(null);
   const [isPlaceLoading, setIsPlaceLoading] = useState(Boolean(placeId));
   const [placeErrorMessage, setPlaceErrorMessage] = useState('');
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const { contentWidth } = useDeviceLayout();
+  const { contentWidth, height: windowHeight } = useDeviceLayout();
 
   // Tablets and unfolded foldables: the page fills the screen instead of
   // leaving empty bands at the sides. Padding, gallery and columns all grow
@@ -98,18 +90,13 @@ export default function PlaceDetailScreen({ route }) {
   const isTwoColumn = contentWidth >= TWO_COLUMN_MIN_WIDTH;
   const pagePadding = isTablet ? Math.round(clamp(contentWidth * 0.035, 24, 48)) : 20;
   const innerWidth = Math.max(0, contentWidth - pagePadding * 2);
+  // The banner takes about half the screen height: shorter on landscape
+  // tablets and the folded iPhone Duo, never a full screen of photo.
+  const bannerHeight = Math.round(clamp(windowHeight * 0.47, 260, 520));
   const columnGap = isTwoColumn ? Math.round(clamp(innerWidth * 0.035, 24, 40)) : 0;
-  const mediaWidth = isTwoColumn ? Math.floor((innerWidth - columnGap) * 0.54) : innerWidth;
-  const infoWidth = isTwoColumn ? innerWidth - columnGap - mediaWidth : innerWidth;
-  const mainImageHeight = Math.round(mediaWidth * (isTwoColumn ? 0.78 : 0.58));
-  const thumbWidth = Math.floor((mediaWidth - THUMB_GAP * 3) / 4);
-  const thumbHeight = Math.round(thumbWidth * 0.72);
 
   const place = remotePlace || getPlaceById(placeId) || (!placeId ? routeParams.place : null);
   const savedPlaces = getSavedPlaces() || [];
-  const placePhotos = useMemo(() => getPlacePhotos(place), [place]);
-  const { ratios: photoRatios } = useImageRatios(placePhotos);
-  const getPhotoRatio = (img) => (typeof img === 'string' ? photoRatios[img.trim()] : undefined);
   const safePlaceId = place?.id || placeId;
   const isSaved = savedPlaces
     .filter(Boolean)
@@ -157,10 +144,6 @@ export default function PlaceDetailScreen({ route }) {
   ]);
 
   const { isRefreshing, refreshApp } = useAppRefresh(loadFreshPlaceDetails);
-
-  useEffect(() => {
-    setActiveImageIndex(0);
-  }, [placeId]);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -289,113 +272,13 @@ export default function PlaceDetailScreen({ route }) {
     }
   };
 
-  const activeImage = imageGallery[Math.min(activeImageIndex, imageGallery.length - 1)];
-  const activeRatio = getPhotoRatio(activeImage);
-  const showWholeMainPhoto =
-    !!activeRatio &&
-    mediaWidth > 0 &&
-    Math.abs(Math.log(activeRatio / (mediaWidth / mainImageHeight))) > MAIN_PHOTO_CROP_LIMIT;
-  const tabletGallery = (
-    <View style={styles.tabletGallery}>
-      {showWholeMainPhoto ? (
-        <View style={[styles.tabletMainImage, { height: mainImageHeight }]}>
-          <FastImage
-            source={getImageSource(activeImage)}
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
-            blurRadius={28}
-          />
-          <View style={styles.tabletMainImageDim} />
-          <FastImage
-            source={getImageSource(activeImage)}
-            style={StyleSheet.absoluteFill}
-            resizeMode="contain"
-          />
-        </View>
-      ) : (
-        <FastImage
-          source={getImageSource(activeImage)}
-          style={[styles.tabletMainImage, { height: mainImageHeight }]}
-          resizeMode="cover"
-        />
-      )}
-
-      {imageGallery.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.thumbRow}
-        >
-          {imageGallery.map((img, index) => (
-            <TouchableOpacity
-              key={`${safePlaceId || 'place'}-thumb-${index}`}
-              activeOpacity={0.85}
-              onPress={() => setActiveImageIndex(index)}
-              style={[
-                styles.thumbFrame,
-                { width: thumbWidth, height: thumbHeight },
-                index === activeImageIndex && styles.thumbFrameActive,
-              ]}
-            >
-              <FastImage
-                source={getImageSource(img)}
-                style={styles.thumbImage}
-                resizeMode="cover"
-              />
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      ) : null}
-    </View>
-  );
-
   // Portrait tablets have room for all actions in one row.
   const actionButtonStyle = [styles.actionButton, isTablet && !isTwoColumn && styles.actionButtonRow];
 
   const categoryLabel = getCategoryLabel(place.categoryId, place.categoryName, language);
   const cityName = city?.name || t('common.unknownCityTitle');
 
-  // On phones the category, name and place sit on the photo banner instead.
-  const titleContent = (
-    <>
-      <View style={styles.topSection}>
-        <View style={styles.categoryBadge}>
-          <Ionicons name="pricetag-outline" size={16} color={colors.primary} />
-          <Text style={styles.categoryLabel}>{categoryLabel}</Text>
-        </View>
-
-        {place.rating ? (
-          <View style={styles.ratingBadge}>
-            <Ionicons name="star" size={16} color="#F59E0B" />
-            <Text style={styles.ratingText}>{place.rating}</Text>
-          </View>
-        ) : null}
-      </View>
-
-      <Text style={styles.placeName}>{place.name}</Text>
-
-      <View style={styles.metaRow}>
-        <View style={styles.metaItem}>
-          <Ionicons name="location-outline" size={16} color={colors.primary} />
-          <Text style={styles.metaText}>{cityName}</Text>
-        </View>
-
-        <View style={styles.metaDot} />
-
-        <View style={styles.metaItem}>
-          <Ionicons name="navigate-outline" size={16} color={colors.primary} />
-          <Text style={styles.metaText} numberOfLines={1}>
-            {address}
-          </Text>
-        </View>
-      </View>
-    </>
-  );
-
-  const infoContent = (
-    <>
-      {isTablet ? titleContent : null}
-
+  const descriptionCard = (
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{t('common.description')}</Text>
         {placeErrorMessage ? (
@@ -405,7 +288,10 @@ export default function PlaceDetailScreen({ route }) {
           {place.description || t('common.noDescriptionPlace')}
         </Text>
       </View>
+  );
 
+  const detailsContent = (
+    <>
       <View style={styles.infoGrid}>
         <View style={[styles.infoCard, { marginRight: 8 }]}>
           <Ionicons name="star-outline" size={22} color={colors.primary} />
@@ -469,34 +355,15 @@ export default function PlaceDetailScreen({ route }) {
 
   return (
     <View style={styles.screen}>
-      <SafeAreaView style={styles.safeArea} edges={isTablet ? ['top'] : []}>
-        <StatusBar style={isTablet ? 'dark' : 'light'} />
-
-        {isTablet ? (
-        <View style={[styles.header, { paddingHorizontal: pagePadding }]}>
-          <BackButton />
-          <Text style={styles.headerTitle}>{t('common.details')}</Text>
-
-          <TouchableOpacity
-            style={styles.iconButton}
-            onPress={handleToggleSaved}
-            activeOpacity={0.85}
-          >
-            <Ionicons
-              name={isSaved ? 'bookmark' : 'bookmark-outline'}
-              size={22}
-              color={colors.primary}
-            />
-          </TouchableOpacity>
-        </View>
-        ) : null}
+      {/* The photo banner runs under the status bar on every screen size. */}
+      <SafeAreaView style={styles.safeArea} edges={[]}>
+        <StatusBar style="light" />
 
         <ScrollView
           style={styles.content}
           contentContainerStyle={[
             styles.contentContainer,
             { paddingHorizontal: pagePadding },
-            !isTablet && styles.contentContainerBanner,
           ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -508,27 +375,31 @@ export default function PlaceDetailScreen({ route }) {
             />
           }
         >
-          {isTablet ? (
-            <View style={isTwoColumn ? [styles.splitRow, { columnGap }] : null}>
-              <View style={{ width: mediaWidth }}>{tabletGallery}</View>
-              <View style={{ width: infoWidth }}>{infoContent}</View>
+          <PlacePhotoBanner
+            key={String(safePlaceId || 'place')}
+            photos={imageGallery}
+            width={contentWidth}
+            height={bannerHeight}
+            screenPadding={pagePadding}
+            categoryLabel={categoryLabel}
+            rating={place.rating}
+            title={place.name}
+            cityName={cityName}
+            address={address}
+            isSaved={isSaved}
+            onToggleSaved={handleToggleSaved}
+            keyPrefix={String(safePlaceId || 'place')}
+          />
+
+          {isTwoColumn ? (
+            <View style={[styles.splitRow, { columnGap }]}>
+              <View style={styles.splitMain}>{descriptionCard}</View>
+              <View style={styles.splitSide}>{detailsContent}</View>
             </View>
           ) : (
             <>
-              <PlacePhotoBanner
-                photos={imageGallery}
-                width={contentWidth}
-                screenPadding={pagePadding}
-                categoryLabel={categoryLabel}
-                rating={place.rating}
-                title={place.name}
-                cityName={cityName}
-                address={address}
-                isSaved={isSaved}
-                onToggleSaved={handleToggleSaved}
-                keyPrefix={String(safePlaceId || 'place')}
-              />
-              {infoContent}
+              {descriptionCard}
+              {detailsContent}
             </>
           )}
         </ScrollView>
@@ -559,48 +430,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F5F5',
   },
 
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    paddingBottom: 12,
-    backgroundColor: '#F5F5F5',
-  },
-
-  headerSpacer: {
-    width: 40,
-    height: 40,
-  },
-
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#222222',
-  },
-
   content: {
     flex: 1,
   },
 
   contentContainer: {
-    paddingTop: 4,
-    paddingBottom: Platform.OS === 'android' ? 40 : 140,
-  },
-
-  // Phones: the photo banner starts at the very top, under the status bar.
-  contentContainerBanner: {
     paddingTop: 0,
+    paddingBottom: Platform.OS === 'android' ? 40 : 140,
   },
 
   splitRow: {
@@ -608,116 +444,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
 
-  tabletGallery: {
-    marginBottom: 22,
+  // Wide screens: description on the left, details and actions on the right.
+  splitMain: {
+    flex: 1.3,
   },
 
-  tabletMainImage: {
-    width: '100%',
-    borderRadius: 26,
-    overflow: 'hidden',
-    backgroundColor: '#E5E7EB',
-  },
-
-  tabletMainImageDim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.18)',
-  },
-
-  thumbRow: {
-    gap: THUMB_GAP,
-    paddingTop: THUMB_GAP,
-  },
-
-  thumbFrame: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: 'transparent',
-    backgroundColor: '#E5E7EB',
-  },
-
-  thumbFrameActive: {
-    borderColor: colors.primary,
-  },
-
-  thumbImage: {
-    width: '100%',
-    height: '100%',
-  },
-
-  topSection: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-
-  categoryBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FDECEC',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-  },
-
-  categoryLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.primary,
-    marginLeft: 6,
-  },
-
-  ratingBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-  },
-
-  ratingText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#92400E',
-    marginLeft: 6,
-  },
-
-  placeName: {
-    fontSize: 30,
-    fontWeight: '800',
-    color: '#222222',
-    marginBottom: 10,
-  },
-
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    marginBottom: 20,
-  },
-
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    maxWidth: '46%',
-  },
-
-  metaText: {
-    fontSize: 14,
-    color: '#6B7280',
-    fontWeight: '500',
-    marginLeft: 6,
-  },
-
-  metaDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#D1D5DB',
-    marginHorizontal: 10,
+  splitSide: {
+    flex: 1,
   },
 
   card: {

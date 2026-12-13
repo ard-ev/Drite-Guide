@@ -10,16 +10,17 @@ import colors from '../theme/colors';
 import { getImageSource } from '../utils/placeMeta';
 
 const PAGE_BACKGROUND = '#F5F5F5';
-// Banner height below the status bar.
-const BANNER_HEIGHT = 380;
+// Banner height below the status bar, unless the page passes one.
+const DEFAULT_BANNER_HEIGHT = 380;
 
-// The top of a place page on phones: the place's photos edge to edge and
+// The top of a place page on every screen size: the place's photos edge to edge and
 // under the status bar, one per swipe, fading into the page like the
 // category and city banners. Every photo is cropped to the banner's shape,
 // so there are never bars beside it, whatever photos a place has.
 export default function PlacePhotoBanner({
   photos,
   width,
+  height: bannerHeight = DEFAULT_BANNER_HEIGHT,
   screenPadding,
   categoryLabel,
   rating,
@@ -33,7 +34,7 @@ export default function PlacePhotoBanner({
   const insets = useSafeAreaInsets();
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
-  const height = BANNER_HEIGHT + insets.top;
+  const height = bannerHeight + insets.top;
   const count = photos.length;
 
   const handleScroll = (event) => {
