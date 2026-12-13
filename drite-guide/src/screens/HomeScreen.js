@@ -168,11 +168,11 @@ export default function HomeScreen({ route }) {
   const dailyHeroPhoto = dailyPhotosMeasured
     ? pickBestFitPhoto(dailyPlacePhotos, dailyPhotoRatios, heroWidth / heroHeight)
     : null;
-  // Only portrait photos left: show the whole photo on a blurred copy of
-  // itself instead of cutting it down to a thin strip.
-  const dailyHeroRatio = dailyHeroPhoto ? dailyPhotoRatios[dailyHeroPhoto] : null;
-  const showWholeDailyPhoto =
-    !!dailyHeroRatio && Math.abs(Math.log(dailyHeroRatio / (heroWidth / heroHeight))) > 0.45;
+  // The photo always fills the whole card (cropped to the card's shape), so
+  // there are never bars beside it, whatever photo a place has. It gets the
+  // card's exact pixel size: sizes taken from the padded card left a dark
+  // strip on the right.
+  const dailyHeroImageStyle = { position: 'absolute', top: 0, left: 0, width: heroWidth, height: heroHeight };
   const categoryColumns = getGridColumns(windowWidth);
   const categoryCardStyle = categoryColumns > 2
     ? {
@@ -1105,24 +1105,10 @@ export default function HomeScreen({ route }) {
                         accessibilityRole="button"
                         accessibilityLabel={`${t('home.dailyPlaceEyebrow')}: ${dailyPlace.name}`}
                       >
-                        {dailyHeroPhoto && showWholeDailyPhoto ? (
-                          <>
-                            <FastImage
-                              source={getImageSource(dailyHeroPhoto)}
-                              style={styles.dailyHeroImage}
-                              resizeMode="cover"
-                              blurRadius={28}
-                            />
-                            <FastImage
-                              source={getImageSource(dailyHeroPhoto)}
-                              style={styles.dailyHeroImage}
-                              resizeMode="contain"
-                            />
-                          </>
-                        ) : dailyHeroPhoto ? (
+                        {dailyHeroPhoto ? (
                           <FastImage
                             source={getImageSource(dailyHeroPhoto)}
-                            style={styles.dailyHeroImage}
+                            style={dailyHeroImageStyle}
                             resizeMode="cover"
                           />
                         ) : null}
@@ -1561,13 +1547,6 @@ const styles = StyleSheet.create({
 
   dailyHeroLoading: {
     backgroundColor: '#E5E7EB',
-  },
-
-  // Pinned to all four edges, no width/height '100%': on Android a
-  // percentage size of an absolute child leaves out the card's padding, so
-  // the photo ended 32pt short and left a dark strip on the right.
-  dailyHeroImage: {
-    ...StyleSheet.absoluteFillObject,
   },
 
   dailyHeroShade: {
