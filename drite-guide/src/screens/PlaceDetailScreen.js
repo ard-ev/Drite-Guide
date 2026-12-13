@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   Platform,
@@ -110,6 +110,13 @@ export default function PlaceDetailScreen({ route }) {
     .filter(Boolean)
     .some((item) => String(item.id) === String(safePlaceId));
 
+  // The store lookups change every time the store reloads. Read through a
+  // ref, so reloading the store does not make a new loader: a new loader
+  // re-ran the focus effect below, which reloaded the store again, an
+  // endless loop of requests (about 20 a second) while the page was open.
+  const lookupsRef = useRef({ getCategoryById, getCityById });
+  lookupsRef.current = { getCategoryById, getCityById };
+
   const loadFreshPlaceDetails = useCallback(async ({ refreshStore = false } = {}) => {
     if (!placeId) {
       setIsPlaceLoading(false);
@@ -124,12 +131,9 @@ export default function PlaceDetailScreen({ route }) {
         fetchPlaceById(placeId),
         refreshStore ? refreshData?.() : Promise.resolve(),
       ]);
-      const category = freshPlace?.category_id
-        ? getCategoryById(freshPlace.category_id)
-        : null;
-      const city = freshPlace?.city_id
-        ? getCityById(freshPlace.city_id)
-        : null;
+      const { getCategoryById: findCategory, getCityById: findCity } = lookupsRef.current;
+      const category = freshPlace?.category_id ? findCategory(freshPlace.category_id) : null;
+      const city = freshPlace?.city_id ? findCity(freshPlace.city_id) : null;
       const nextPlace = normalizePlace(freshPlace, {
         categoryName: category?.name,
         cityName: city?.name,
@@ -143,13 +147,7 @@ export default function PlaceDetailScreen({ route }) {
     } finally {
       setIsPlaceLoading(false);
     }
-  }, [
-    getCategoryById,
-    getCityById,
-    language,
-    placeId,
-    refreshData,
-  ]);
+  }, [language, placeId, refreshData]);
 
   const { isRefreshing, refreshApp } = useAppRefresh(loadFreshPlaceDetails);
 

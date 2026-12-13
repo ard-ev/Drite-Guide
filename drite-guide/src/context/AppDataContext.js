@@ -107,6 +107,9 @@ export function AppDataProvider({ children, initialData = undefined }) {
   const [errorMessage, setErrorMessage] = useState('');
   const fetchPromiseRef = useRef(null);
   const hasFetchedRef = useRef(false);
+  // Fingerprint of the data on screen: a reload that brings the same data
+  // changes nothing, so the screens using it don't all draw themselves again.
+  const dataKeyRef = useRef(null);
 
   useEffect(() => {
     if (initialData != null) {
@@ -133,7 +136,17 @@ export function AppDataProvider({ children, initialData = undefined }) {
         const nextData = await request;
 
         if (nextData) {
-          setRawData(nextData);
+          let nextKey = null;
+          try {
+            nextKey = JSON.stringify(nextData);
+          } catch (_error) {
+            nextKey = null;
+          }
+
+          if (nextKey === null || nextKey !== dataKeyRef.current) {
+            dataKeyRef.current = nextKey;
+            setRawData(nextData);
+          }
         }
       } catch (error) {
         // Keep whatever is already on screen (cache or last good data).
