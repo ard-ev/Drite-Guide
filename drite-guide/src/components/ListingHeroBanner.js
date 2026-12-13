@@ -49,15 +49,16 @@ export default function ListingHeroBanner({
         pointerEvents="none"
       />
 
-      {/* The fade into the page. */}
+      {/* A short fade into the page, just behind the title so it stays
+          readable; the rest of the photo stays clear. */}
       <LinearGradient
         colors={[
           'rgba(245,245,245,0)',
-          'rgba(245,245,245,0.3)',
-          'rgba(245,245,245,0.8)',
+          'rgba(245,245,245,0.6)',
+          'rgba(245,245,245,0.92)',
           PAGE_BACKGROUND,
         ]}
-        locations={[0, 0.45, 0.82, 1]}
+        locations={[0, 0.3, 0.62, 1]}
         style={styles.bottomFade}
         pointerEvents="none"
       />
@@ -105,7 +106,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: '55%',
+    height: 140,
   },
   backButton: {
     position: 'absolute',
