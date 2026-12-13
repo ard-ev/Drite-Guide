@@ -27,15 +27,10 @@ import { logWarning } from '../utils/logger';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
 import BackButton from '../components/BackButton';
+import PlacePhotoBanner from '../components/PlacePhotoBanner';
 import useDeviceLayout, { WIDE_MIN_WIDTH } from '../hooks/useDeviceLayout';
 import useImageRatios, { getPlacePhotos } from '../hooks/useImageRatios';
 
-// Phone gallery: every card is as wide as its photo's shape needs at this
-// height (within limits), so portrait and landscape photos both show whole.
-const GALLERY_HEIGHT = 220;
-const GALLERY_MIN_WIDTH = 165;
-const GALLERY_MAX_WIDTH = 330;
-const GALLERY_DEFAULT_WIDTH = 280;
 // Tablet main photo: when its shape differs this much from the frame, it is
 // shown whole on a blurred copy of itself instead of being cropped.
 const MAIN_PHOTO_CROP_LIMIT = 0.18;
@@ -357,14 +352,16 @@ export default function PlaceDetailScreen({ route }) {
   // Portrait tablets have room for all actions in one row.
   const actionButtonStyle = [styles.actionButton, isTablet && !isTwoColumn && styles.actionButtonRow];
 
-  const infoContent = (
+  const categoryLabel = getCategoryLabel(place.categoryId, place.categoryName, language);
+  const cityName = city?.name || t('common.unknownCityTitle');
+
+  // On phones the category, name and place sit on the photo banner instead.
+  const titleContent = (
     <>
       <View style={styles.topSection}>
         <View style={styles.categoryBadge}>
           <Ionicons name="pricetag-outline" size={16} color={colors.primary} />
-          <Text style={styles.categoryLabel}>
-            {getCategoryLabel(place.categoryId, place.categoryName, language)}
-          </Text>
+          <Text style={styles.categoryLabel}>{categoryLabel}</Text>
         </View>
 
         {place.rating ? (
@@ -380,7 +377,7 @@ export default function PlaceDetailScreen({ route }) {
       <View style={styles.metaRow}>
         <View style={styles.metaItem}>
           <Ionicons name="location-outline" size={16} color={colors.primary} />
-          <Text style={styles.metaText}>{city?.name || t('common.unknownCityTitle')}</Text>
+          <Text style={styles.metaText}>{cityName}</Text>
         </View>
 
         <View style={styles.metaDot} />
@@ -392,6 +389,12 @@ export default function PlaceDetailScreen({ route }) {
           </Text>
         </View>
       </View>
+    </>
+  );
+
+  const infoContent = (
+    <>
+      {isTablet ? titleContent : null}
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{t('common.description')}</Text>
@@ -466,9 +469,10 @@ export default function PlaceDetailScreen({ route }) {
 
   return (
     <View style={styles.screen}>
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <StatusBar style="dark" />
+      <SafeAreaView style={styles.safeArea} edges={isTablet ? ['top'] : []}>
+        <StatusBar style={isTablet ? 'dark' : 'light'} />
 
+        {isTablet ? (
         <View style={[styles.header, { paddingHorizontal: pagePadding }]}>
           <BackButton />
           <Text style={styles.headerTitle}>{t('common.details')}</Text>
@@ -485,10 +489,15 @@ export default function PlaceDetailScreen({ route }) {
             />
           </TouchableOpacity>
         </View>
+        ) : null}
 
         <ScrollView
           style={styles.content}
-          contentContainerStyle={[styles.contentContainer, { paddingHorizontal: pagePadding }]}
+          contentContainerStyle={[
+            styles.contentContainer,
+            { paddingHorizontal: pagePadding },
+            !isTablet && styles.contentContainerBanner,
+          ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -506,31 +515,19 @@ export default function PlaceDetailScreen({ route }) {
             </View>
           ) : (
             <>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.galleryRow}
-            >
-              {imageGallery.map((img, index) => {
-                const ratio = getPhotoRatio(img);
-                const width = ratio
-                  ? Math.round(clamp(GALLERY_HEIGHT * ratio, GALLERY_MIN_WIDTH, GALLERY_MAX_WIDTH))
-                  : GALLERY_DEFAULT_WIDTH;
-
-                return (
-                  <FastImage
-                    key={`${safePlaceId || 'place'}-image-${index}`}
-                    source={getImageSource(img)}
-                    style={[
-                      styles.galleryImage,
-                      { width },
-                      index === 0 ? styles.galleryImageFirst : null,
-                    ]}
-                    resizeMode="cover"
-                  />
-                );
-              })}
-            </ScrollView>
+              <PlacePhotoBanner
+                photos={imageGallery}
+                width={contentWidth}
+                screenPadding={pagePadding}
+                categoryLabel={categoryLabel}
+                rating={place.rating}
+                title={place.name}
+                cityName={cityName}
+                address={address}
+                isSaved={isSaved}
+                onToggleSaved={handleToggleSaved}
+                keyPrefix={String(safePlaceId || 'place')}
+              />
               {infoContent}
             </>
           )}
@@ -601,21 +598,9 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === 'android' ? 40 : 140,
   },
 
-  galleryRow: {
-    paddingRight: 6,
-    marginBottom: 18,
-  },
-
-  galleryImage: {
-    width: 280,
-    height: 220,
-    borderRadius: 24,
-    marginRight: 12,
-    backgroundColor: '#E5E7EB',
-  },
-
-  galleryImageFirst: {
-    marginLeft: 0,
+  // Phones: the photo banner starts at the very top, under the status bar.
+  contentContainerBanner: {
+    paddingTop: 0,
   },
 
   splitRow: {
