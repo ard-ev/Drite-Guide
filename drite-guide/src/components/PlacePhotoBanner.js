@@ -80,16 +80,17 @@ export default function PlacePhotoBanner({
         pointerEvents="none"
       />
 
-      {/* The fade into the page. */}
+      {/* A short fade into the page, just behind the name and place so they
+          stay readable; the rest of the photo stays clear. */}
       <LinearGradient
         colors={[
           'rgba(245,245,245,0)',
-          'rgba(245,245,245,0.3)',
-          'rgba(245,245,245,0.82)',
+          'rgba(245,245,245,0.6)',
+          'rgba(245,245,245,0.92)',
           PAGE_BACKGROUND,
         ]}
-        locations={[0, 0.45, 0.8, 1]}
-        style={styles.bottomFade}
+        locations={[0, 0.3, 0.62, 1]}
+        style={[styles.bottomFade, { height: large ? 200 : 150 }]}
         pointerEvents="none"
       />
 
@@ -218,7 +219,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: '56%',
   },
   topButton: {
     position: 'absolute',
