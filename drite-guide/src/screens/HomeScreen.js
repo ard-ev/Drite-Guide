@@ -19,7 +19,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import { LinearGradient } from 'expo-linear-gradient';
 import ProfileAvatar from '../components/ProfileAvatar';
 import colors from '../theme/colors';
 import { raisedButton } from '../theme/buttons';
@@ -30,10 +29,19 @@ import { getProfileByUsername, searchProfiles } from '../services/profileService
 import { useTranslation } from '../context/TranslationContext';
 import useAppRefresh from '../hooks/useAppRefresh';
 import FastImage from '../components/FastImage';
+import PlaceOfTheDayBanner from '../components/PlaceOfTheDayBanner';
+import {
+  HERO_COUNT,
+  getHeroScrollState,
+  getLocalDayKey,
+  getNextHeroStep,
+  getPlaceOfTheDayMeta,
+  getPlaceOfTheDayRoute,
+  pickPlaceOfTheDay,
+} from '../utils/placeOfTheDay';
 import useDeviceLayout, { getGridColumns } from '../hooks/useDeviceLayout';
 import useImageRatios, { getPlacePhotos, pickBestFitPhoto } from '../hooks/useImageRatios';
 
-const HERO_COUNT = 4;
 const SCREEN_HORIZONTAL_PADDING = 20;
 const HERO_GAP = 14;
 const CATEGORY_GAP = 14;
@@ -54,33 +62,6 @@ const CATEGORY_PRIORITY = [
 ];
 const HIDDEN_HOME_CATEGORY_KEYS = ['mosque', 'mosques', 'church', 'churches'];
 const CONTACT_PAGE_URL = 'https://driteguide.com/contact.html';
-
-// The local calendar day, e.g. "2026-12-09": the place of the day changes
-// with it.
-function getLocalDayKey(date = new Date()) {
-  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
-}
-
-// FNV-1a: spreads neighbouring days over the whole list, so tomorrow's place
-// is not simply the next one in line.
-function hashString(value) {
-  let hash = 2166136261;
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index);
-    hash = Math.imul(hash, 16777619) >>> 0;
-  }
-  return hash;
-}
-
-// Everyone sees the same place on the same day; only places with a photo.
-function pickPlaceOfTheDay(places, dayKey) {
-  const candidates = (places || [])
-    .filter((place) => place?.id && place.image)
-    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
-
-  if (candidates.length === 0) return null;
-  return candidates[hashString(dayKey) % candidates.length];
-}
 
 // Carousel on phones; a plain row of cards on wide screens.
 function HeroContainer({ isRow, scrollRef, frameStyle, snapInterval, onScroll, children }) {
@@ -140,10 +121,10 @@ export default function HomeScreen({ route }) {
     ? cities.find((city) => String(city.id) === String(dailyPlace.cityId))?.name
     : '';
   const dailyPlaceMeta = dailyPlace
-    ? [
+    ? getPlaceOfTheDayMeta(
         getCategoryLabel(dailyPlace.categoryId, dailyPlace.categoryName, language),
-        dailyPlaceCity,
-      ].filter(Boolean).join(' · ')
+        dailyPlaceCity
+      )
     : '';
   const availableWidth = Math.max(windowWidth - SCREEN_HORIZONTAL_PADDING * 2, 0);
   // Wide screens show the three hero cards next to each other instead of a
@@ -226,13 +207,13 @@ export default function HomeScreen({ route }) {
     const interval = setInterval(() => {
       // From the last card this slides on to the copy of the first card
       // (position HERO_COUNT); handleHeroScroll then jumps back to the start.
-      const nextPosition = activeHeroIndexRef.current + 1;
+      const { scrollToPosition, nextIndex } = getNextHeroStep(activeHeroIndexRef.current);
 
       heroScrollRef.current?.scrollTo({
-        x: nextPosition * heroWidth,
+        x: scrollToPosition * heroWidth,
         animated: true,
       });
-      setActiveHeroIndex(nextPosition % HERO_COUNT);
+      setActiveHeroIndex(nextIndex);
     }, 10000);
 
     return () => clearInterval(interval);
@@ -673,16 +654,18 @@ export default function HomeScreen({ route }) {
   const handleHeroScroll = (event) => {
     if (heroWidth <= 0) return;
 
-    const offsetX = event.nativeEvent.contentOffset.x;
-    const position = Math.max(0, Math.min(Math.round(offsetX / heroWidth), HERO_COUNT));
+    const { index, resetToStart } = getHeroScrollState(
+      event.nativeEvent.contentOffset.x,
+      heroWidth
+    );
 
     // Arrived on the copy of the first card: jump to the real one. Both look
     // the same, so the jump cannot be seen.
-    if (offsetX >= HERO_COUNT * heroWidth - 1) {
+    if (resetToStart) {
       heroScrollRef.current?.scrollTo({ x: 0, animated: false });
     }
 
-    setActiveHeroIndex(position % HERO_COUNT);
+    setActiveHeroIndex(index);
   };
 
   // The first hero card; also shown again after the last card for the loop.
@@ -1093,78 +1076,15 @@ export default function HomeScreen({ route }) {
                     </View>
 
                     {dailyPlace ? (
-                      <TouchableOpacity
+                      <PlaceOfTheDayBanner
+                        place={dailyPlace}
+                        meta={dailyPlaceMeta}
+                        photo={dailyHeroPhoto}
+                        imageStyle={dailyHeroImageStyle}
                         style={[styles.dailyHeroCard, heroFrameStyle]}
-                        activeOpacity={0.92}
-                        onPress={() =>
-                          navigation.navigate('PlaceDetails', {
-                            placeId: dailyPlace.id,
-                            place: dailyPlace,
-                          })
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('home.dailyPlaceEyebrow')}: ${dailyPlace.name}`}
-                      >
-                        {dailyHeroPhoto ? (
-                          <FastImage
-                            source={getImageSource(dailyHeroPhoto)}
-                            style={dailyHeroImageStyle}
-                            resizeMode="cover"
-                          />
-                        ) : null}
-                        <LinearGradient
-                          colors={['rgba(0,0,0,0.38)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.82)']}
-                          locations={[0, 0.36, 1]}
-                          style={styles.dailyHeroShade}
-                        />
-
-                        <View style={styles.dailyHeroTopRow}>
-                          <View style={styles.dailyHeroPill}>
-                            <Ionicons name="sparkles" size={13} color="#FFD166" />
-                            <Text style={styles.dailyHeroPillText}>
-                              {t('home.dailyPlaceEyebrow')}
-                            </Text>
-                          </View>
-
-                          {dailyPlace.rating > 0 ? (
-                            <View style={styles.dailyHeroRating}>
-                              <Ionicons name="star" size={12} color="#F59E0B" />
-                              <Text style={styles.dailyHeroRatingText}>
-                                {dailyPlace.rating.toFixed(1)}
-                              </Text>
-                            </View>
-                          ) : null}
-                        </View>
-
-                        <View style={styles.dailyHeroBottom}>
-                          <View style={styles.dailyHeroTextBlock}>
-                            {dailyPlaceMeta ? (
-                              <View style={styles.dailyHeroMetaRow}>
-                                <Ionicons
-                                  name="location-sharp"
-                                  size={12}
-                                  color="rgba(255,255,255,0.85)"
-                                />
-                                <Text style={styles.dailyHeroMeta} numberOfLines={1}>
-                                  {dailyPlaceMeta}
-                                </Text>
-                              </View>
-                            ) : null}
-                            <Text style={styles.dailyHeroName} numberOfLines={2}>
-                              {dailyPlace.name}
-                            </Text>
-                          </View>
-
-                          <View style={styles.dailyHeroButton}>
-                            <Text style={styles.dailyHeroButtonText}>
-                              {t('home.dailyPlaceButton')}
-                            </Text>
-                            <View style={styles.dailyHeroArrow}>
-                              <Ionicons name="arrow-forward" size={15} color={colors.white} />
-                            </View>
-                          </View>
-                        </View>
-                      </TouchableOpacity>
+                        t={t}
+                        onPress={() => navigation.navigate(...getPlaceOfTheDayRoute(dailyPlace))}
+                      />
                     ) : (
                       // Places are still loading: keep the slot so the dots match.
                       <View style={[styles.dailyHeroCard, styles.dailyHeroLoading, heroFrameStyle]} />
@@ -1547,111 +1467,6 @@ const styles = StyleSheet.create({
 
   dailyHeroLoading: {
     backgroundColor: '#E5E7EB',
-  },
-
-  dailyHeroShade: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-
-  dailyHeroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  dailyHeroPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(16, 20, 24, 0.55)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-
-  dailyHeroPillText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.white,
-  },
-
-  dailyHeroRating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.white,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-
-  dailyHeroRatingText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#101418',
-  },
-
-  dailyHeroBottom: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 12,
-  },
-
-  dailyHeroTextBlock: {
-    flex: 1,
-  },
-
-  dailyHeroMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginBottom: 4,
-  },
-
-  dailyHeroMeta: {
-    flexShrink: 1,
-    fontSize: 12,
-    fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.85)',
-  },
-
-  dailyHeroName: {
-    fontSize: 24,
-    fontWeight: '800',
-    lineHeight: 29,
-    color: colors.white,
-  },
-
-  dailyHeroButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.white,
-    borderRadius: 999,
-    paddingLeft: 12,
-    paddingRight: 5,
-    paddingVertical: 5,
-  },
-
-  dailyHeroButtonText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#101418',
-    marginRight: 8,
-  },
-
-  dailyHeroArrow: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 
   heroEyebrow: {
