@@ -28,6 +28,7 @@ vm.runInNewContext(compile('src/hooks/useDeviceLayout.js'), {
   require: (name) => {
     if (name === 'react') return { useMemo: (fn) => fn() };
     if (name === 'react-native') return { useWindowDimensions: () => ({ width: 390, height: 844 }) };
+    if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ left: 0, right: 0 }) };
     throw new Error(`Unexpected layout import: ${name}`);
   },
 });

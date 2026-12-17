@@ -11,6 +11,13 @@
     "preview": {
       "distribution": "internal"
     },
+    "sim": {
+      "environment": "production",
+      "ios": {
+        "simulator": true,
+        "image": "latest"
+      }
+    },
     "production": {
       "channel": "production",
       "autoIncrement": true

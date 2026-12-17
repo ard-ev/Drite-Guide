@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   imageShade: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.06)',
   },
   ratingPill: {

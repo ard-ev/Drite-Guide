@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   actionLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.primary,
     flexDirection: 'row',
     justifyContent: 'flex-end',

@@ -64,7 +64,7 @@ const HIDDEN_HOME_CATEGORY_KEYS = ['mosque', 'mosques', 'church', 'churches'];
 const CONTACT_PAGE_URL = 'https://driteguide.com/contact.html';
 
 // Carousel on phones; a plain row of cards on wide screens.
-function HeroContainer({ isRow, scrollRef, frameStyle, snapInterval, onScroll, children }) {
+function HeroContainer({ isRow, scrollRef, frameStyle, snapInterval, onScroll, onContentSizeChange, children }) {
   if (isRow) {
     return <>{children}</>;
   }
@@ -80,6 +80,7 @@ function HeroContainer({ isRow, scrollRef, frameStyle, snapInterval, onScroll, c
       decelerationRate="fast"
       bounces={false}
       onScroll={onScroll}
+      onContentSizeChange={onContentSizeChange}
       scrollEventThrottle={16}
     >
       {children}
@@ -668,6 +669,18 @@ export default function HomeScreen({ route }) {
     setActiveHeroIndex(index);
   };
 
+  // When the screen changes size (a foldable opens or closes, a tablet
+  // rotates) the cards get a new width only after layout. Snap back onto the
+  // current card then, or the carousel stays between two cards.
+  const handleHeroContentSizeChange = () => {
+    if (heroWidth <= 0) return;
+
+    heroScrollRef.current?.scrollTo({
+      x: activeHeroIndexRef.current * heroWidth,
+      animated: false,
+    });
+  };
+
   // The first hero card; also shown again after the last card for the loop.
   const introHeroCard = (
     <View style={[styles.heroCard, heroFrameStyle]}>
@@ -1028,6 +1041,7 @@ export default function HomeScreen({ route }) {
                     frameStyle={heroFrameStyle}
                     snapInterval={heroWidth}
                     onScroll={handleHeroScroll}
+                    onContentSizeChange={handleHeroContentSizeChange}
                   >
                     {introHeroCard}
 
@@ -1139,7 +1153,12 @@ export default function HomeScreen({ route }) {
                       />
 
                       <View style={styles.categoryContent}>
-                        <Text style={styles.categoryTitle}>
+                        <Text
+                          style={styles.categoryTitle}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.75}
+                        >
                           {category.label}
                         </Text>
                         <Text style={styles.categorySubtitle}>

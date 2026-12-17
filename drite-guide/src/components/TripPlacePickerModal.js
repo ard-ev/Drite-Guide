@@ -339,14 +339,14 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   backdropOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.28)',
   },
   noPointerEvents: {
     pointerEvents: 'none',
   },
   backdropPressArea: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   sheet: {
     // Tablets and unfolded foldables: a centered sheet instead of a full-width one.

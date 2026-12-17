@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EDEDED',
   },
   mapTapLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   mapPill: {
     position: 'absolute',

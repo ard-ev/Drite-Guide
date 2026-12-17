@@ -1109,7 +1109,7 @@ const styles = StyleSheet.create({
   },
 
   heroGradientOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.30)',
   },
 
@@ -1215,11 +1215,11 @@ const styles = StyleSheet.create({
   },
 
   cityImageMedia: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
 
   cityOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.28)',
   },
 
@@ -1264,7 +1264,7 @@ const styles = StyleSheet.create({
   },
 
   mapOverlaySafeArea: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
 
   boxNonePointerEvents: {

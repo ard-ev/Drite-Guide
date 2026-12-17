@@ -17,6 +17,7 @@ import {
 } from './src/services/appBootstrapService';
 import { logWarning } from './src/utils/logger';
 import AppSplashScreen from './src/screens/SplashScreen';
+import FoldTransition from './src/components/FoldTransition';
 import { installWebAlertPolyfill } from './src/utils/webAlertPolyfill';
 
 installWebAlertPolyfill();
@@ -140,9 +141,11 @@ export default function App() {
             <TranslationProvider>
               <AppDataProvider initialData={bootstrapData}>
                 <NotificationsProvider>
-                  <NavigationContainer ref={navigationRef}>
-                    <RootNavigator />
-                  </NavigationContainer>
+                  <FoldTransition>
+                    <NavigationContainer ref={navigationRef}>
+                      <RootNavigator />
+                    </NavigationContainer>
+                  </FoldTransition>
                 </NotificationsProvider>
               </AppDataProvider>
             </TranslationProvider>

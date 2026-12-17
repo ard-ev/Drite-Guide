@@ -267,7 +267,7 @@ const GLOW_SIZE = SPLASH_LOGO_SIZE * 0.55;
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     height: SPLASH_LOGO_SIZE,
   },
   layer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: SPLASH_LOGO_SIZE,
     height: SPLASH_LOGO_SIZE,
   },

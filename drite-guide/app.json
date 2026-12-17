@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dritë Guide",
     "slug": "drite-guide",
-    "version": "3.1.1",
+    "version": "3.2.0",
     "orientation": "default",
     "icon": "./assets/logo.png",
     "scheme": "driteguide",
@@ -75,6 +75,7 @@
       ],
       "expo-video",
       "expo-secure-store",
+      "./plugins/withPodsDeploymentTarget",
       [
         "expo-build-properties",
         {
@@ -83,7 +84,11 @@
             "enableShrinkResourcesInReleaseBuilds": true
           }
         }
-      ]
+      ],
+      "expo-font",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "reactCompiler": true
